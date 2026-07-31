@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.ddevmenu" path="/org/gnome/shell/extensions/ddevmenu/">
+    <key name="ddev-binary" type="s">
+      <default>''</default>
+      <summary>DDEV executable</summary>
+      <description>An executable path that overrides looking up ddev in PATH. An empty value uses PATH.</description>
+    </key>
+    <key name="show-start-stop" type="b">
+      <default>true</default>
+      <summary>Show the start or stop action</summary>
+    </key>
+    <key name="show-restart" type="b">
+      <default>true</default>
+      <summary>Show the restart action</summary>
+    </key>
+    <key name="show-xdebug" type="b">
+      <default>true</default>
+      <summary>Show the Xdebug action</summary>
+    </key>
+    <key name="show-open-site" type="b">
+      <default>true</default>
+      <summary>Show the open site action</summary>
+    </key>
+    <key name="show-open-mailpit" type="b">
+      <default>true</default>
+      <summary>Show the open Mailpit action</summary>
+    </key>
+    <key name="show-open-xhgui" type="b">
+      <default>true</default>
+      <summary>Show the open XHGui action</summary>
+    </key>
+    <key name="show-open-terminal" type="b">
+      <default>true</default>
+      <summary>Show the open in Terminal action</summary>
+    </key>
+    <key name="show-open-files" type="b">
+      <default>true</default>
+      <summary>Show the open in Files action</summary>
+    </key>
+  </schema>
+</schemalist>

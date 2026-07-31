@@ -1,0 +1,9 @@
+{
+  "name": "DDEV menu",
+  "description": "Menu to manage local DDEV projects",
+  "uuid": "ddevmenu@eudald.me",
+  "settings-schema": "org.gnome.shell.extensions.ddevmenu",
+  "shell-version": [
+    "46"
+  ]
+}

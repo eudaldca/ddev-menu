@@ -1,0 +1,28 @@
+{
+  "name": "ddev-menu",
+  "version": "0.0.1",
+  "description": "Menu to manage local DDEV projects",
+  "type": "module",
+  "private": false,
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:eudaldca/ddev-menu.git"
+  },
+  "author": "Eudald Cardona <me@eudald.me>",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/eudaldca/ddev-menu/issues"
+  },
+  "homepage": "https://github.com/eudaldca/ddev-menu#readme",
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  },
+  "dependencies": {
+    "@girs/gjs": "^4.0.4",
+    "@girs/gnome-shell": "^50.0.3"
+  }
+}
