@@ -5,6 +5,7 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
@@ -41,8 +42,15 @@ export class DdevIndicator extends PanelMenu.Button {
     override _init(): void {
         super._init(0.0, 'DDEV projects');
 
+        const extension = Extension.lookupByURL(import.meta.url);
+        const iconFile = extension?.dir
+            .get_child('icons')
+            .get_child('ddev-mark.svg');
+
         this.add_child(new St.Icon({
-            icon_name: 'network-server-symbolic',
+            gicon: iconFile !== undefined
+                ? Gio.FileIcon.new(iconFile)
+                : Gio.icon_new_for_string('network-server-symbolic'),
             style_class: 'system-status-icon',
         }));
 

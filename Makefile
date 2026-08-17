@@ -17,7 +17,7 @@ dist/schemas/gschemas.compiled: schemas/org.gnome.shell.extensions.ddevmenu.gsch
 	cp $< dist/schemas/
 	glib-compile-schemas --strict dist/schemas
 
-$(NAME).zip: dist/extension.js dist/prefs.js dist/schemas/gschemas.compiled metadata.json resources/css/stylesheet.css
+$(NAME).zip: dist/extension.js dist/prefs.js dist/schemas/gschemas.compiled metadata.json resources/css/stylesheet.css resources/icons/ddev-mark.svg
 	@cp -r metadata.json resources/* dist/
 	@(cd dist && zip ../$(NAME).zip -9r .)
 
