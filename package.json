@@ -1,6 +1,6 @@
 {
   "name": "ddev-menu",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "Menu to manage local DDEV projects",
   "type": "module",
   "private": false,
