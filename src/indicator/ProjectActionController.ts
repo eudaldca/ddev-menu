@@ -1,0 +1,200 @@
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import {DdevService} from '../services/DdevService.js';
+import {ProjectDetailsStore} from '../services/ProjectDetailsStore.js';
+import type {
+    DdevAction,
+    DdevProject,
+    DdevProjectDetails,
+} from '../types/DdevTypes.js';
+import {AsyncUtils} from '../utils/AsyncUtils.js';
+import {ErrorUtils} from '../utils/ErrorUtils.js';
+import {ProjectMenuItem} from './ProjectMenuItem.js';
+
+type ProjectActionControllerCallbacks = {
+    getExecutable: () => string | null;
+    getMenuGeneration: () => number;
+    invalidateProjectListRequest: () => void;
+    onProjectsRefreshed: (projects: DdevProject[]) => void;
+};
+
+export class ProjectActionController {
+    private _destroyed = false;
+    private _lifecycleActions = new Set<string>();
+
+    constructor(
+        private readonly _detailsStore: ProjectDetailsStore,
+        private readonly _callbacks: ProjectActionControllerCallbacks,
+    ) {}
+
+    destroy(): void {
+        this._destroyed = true;
+        this._lifecycleActions.clear();
+    }
+
+    isLifecycleActionRunning(project: DdevProject): boolean {
+        return this._lifecycleActions.has(ProjectDetailsStore.key(project));
+    }
+
+    async runLifecycleAction(
+        project: DdevProject,
+        action: DdevAction,
+        view: ProjectMenuItem,
+    ): Promise<void> {
+        const menuGeneration = this._callbacks.getMenuGeneration();
+        const key = ProjectDetailsStore.key(project);
+
+        if (this._lifecycleActions.has(key))
+            return;
+
+        this._lifecycleActions.add(key);
+        this._callbacks.invalidateProjectListRequest();
+        this._detailsStore.invalidateRequests(project);
+
+        await AsyncUtils.nextIdle();
+        if (this._destroyed) {
+            this._lifecycleActions.delete(key);
+            return;
+        }
+
+        if (this._isCurrentMenu(menuGeneration))
+            view.setLifecycleBusy(action);
+
+        try {
+            await DdevService.runAction(this._callbacks.getExecutable(), project, action);
+        } catch (error) {
+            this._lifecycleActions.delete(key);
+            if (this._destroyed)
+                return;
+
+            if (this._isCurrentMenu(menuGeneration)) {
+                view.setLifecycle(project, false);
+                const details = this._detailsStore.get(project);
+                if (details !== undefined)
+                    view.setDetails(project, details);
+            }
+            const message = `Unable to ${action} ${project.name}: ${ErrorUtils.message(error)}`;
+            Main.notifyError('DDEV menu', message);
+            return;
+        }
+
+        if (this._destroyed) {
+            this._lifecycleActions.delete(key);
+            return;
+        }
+
+        project.status = action === 'stop' ? 'stopped' : 'running';
+        project.statusDescription = project.status;
+        if (this._isCurrentMenu(menuGeneration)) {
+            view.setLifecycle(project, true);
+            view.clearRuntimeDetails(project);
+        }
+
+        await this._refreshProject(project, action, key);
+        if (this._destroyed) {
+            this._lifecycleActions.delete(key);
+            return;
+        }
+
+        this._detailsStore.deleteByKey(key);
+        this._detailsStore.delete(project);
+        let details: DdevProjectDetails | null = null;
+        try {
+            details = await this._detailsStore.request(project);
+        } catch (error) {
+            console.warn(`Unable to refresh details for ${project.name}: ${ErrorUtils.message(error)}`);
+        } finally {
+            this._lifecycleActions.delete(key);
+        }
+
+        if (!this._isCurrentMenu(menuGeneration))
+            return;
+
+        view.setLifecycle(project, false);
+        if (details !== null)
+            view.setDetails(project, details);
+        else
+            view.clearRuntimeDetails(project);
+    }
+
+    async toggleXdebug(project: DdevProject, view: ProjectMenuItem): Promise<void> {
+        const menuGeneration = this._callbacks.getMenuGeneration();
+
+        await AsyncUtils.nextIdle();
+        if (this._destroyed)
+            return;
+
+        if (this._detailsStore.hasPendingRequest(project)) {
+            try {
+                await this._detailsStore.request(project);
+            } catch {
+                // The current status check below will report unavailable state.
+            }
+        }
+        if (this._destroyed)
+            return;
+
+        const currentDetails = this._detailsStore.get(project);
+        if (currentDetails?.xdebugEnabled === null || currentDetails === undefined) {
+            const message = `Unable to determine the Xdebug status for ${project.name}`;
+            Main.notifyError('DDEV menu', message);
+            return;
+        }
+
+        const enable = !currentDetails.xdebugEnabled;
+        if (this._isCurrentMenu(menuGeneration))
+            view.setXdebugPending(enable);
+
+        try {
+            await DdevService.setXdebug(this._callbacks.getExecutable(), project, enable);
+            if (this._destroyed)
+                return;
+
+            const optimisticDetails = {
+                ...currentDetails,
+                xdebugEnabled: enable,
+            };
+            this._detailsStore.set(project, optimisticDetails);
+
+            if (this._isCurrentMenu(menuGeneration))
+                view.setXdebug(project, enable);
+
+            const refreshedDetails = await this._detailsStore.request(project);
+            if (this._isCurrentMenu(menuGeneration))
+                view.setXdebug(project, refreshedDetails.xdebugEnabled);
+        } catch (error) {
+            if (this._destroyed)
+                return;
+
+            if (this._isCurrentMenu(menuGeneration))
+                view.setXdebug(project, currentDetails.xdebugEnabled);
+            const message = `Unable to toggle Xdebug for ${project.name}: ${ErrorUtils.message(error)}`;
+            Main.notifyError('DDEV menu', message);
+        }
+    }
+
+    private _isCurrentMenu(menuGeneration: number): boolean {
+        return !this._destroyed
+            && menuGeneration === this._callbacks.getMenuGeneration();
+    }
+
+    private async _refreshProject(
+        project: DdevProject,
+        action: DdevAction,
+        key: string,
+    ): Promise<void> {
+        try {
+            const projects = await DdevService.list(this._callbacks.getExecutable());
+            if (this._destroyed)
+                return;
+
+            this._callbacks.onProjectsRefreshed(projects);
+            const refreshedProject = projects.find(candidate =>
+                ProjectDetailsStore.key(candidate) === key);
+            if (refreshedProject !== undefined)
+                Object.assign(project, refreshedProject);
+        } catch (error) {
+            console.warn(`Unable to refresh ${project.name} after ${action}: ${ErrorUtils.message(error)}`);
+        }
+    }
+}
