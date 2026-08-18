@@ -1,5 +1,4 @@
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
@@ -12,6 +11,7 @@ import {DesktopLauncher} from '../services/DesktopLauncher.js';
 import {DdevService} from '../services/DdevService.js';
 import {ProjectDetailsStore} from '../services/ProjectDetailsStore.js';
 import type {DdevProject} from '../types/DdevTypes.js';
+import {DdevExecutable} from '../utils/DdevExecutable.js';
 import {ErrorUtils} from '../utils/ErrorUtils.js';
 import {
     DdevMenuHeaderPresentation,
@@ -149,10 +149,7 @@ export class DdevIndicator extends PanelMenu.Button {
     }
 
     private _ddevExecutable(): string | null {
-        const configuredExecutable = this._settings.get_string('ddev-binary').trim();
-        return configuredExecutable !== ''
-            ? configuredExecutable
-            : GLib.find_program_in_path('ddev');
+        return DdevExecutable.find(this._settings);
     }
 
     private _onSettingChanged(key: string): void {
