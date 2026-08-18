@@ -17,7 +17,7 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsc && npm run build:css",
-    "build:css": "sass --no-source-map resources/css/stylesheet.scss resources/css/stylesheet.css"
+    "build:css": "sass --no-source-map resources/css/stylesheet.scss resources/css/stylesheet.css && sass --no-source-map resources/css/stylesheet-dark.scss resources/css/stylesheet-dark.css"
   },
   "devDependencies": {
     "sass": "^1.92.1",
