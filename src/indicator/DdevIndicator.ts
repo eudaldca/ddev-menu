@@ -160,7 +160,7 @@ export class DdevIndicator extends PanelMenu.Button {
             accessible_name: 'Preferences',
             can_focus: true,
             reactive: true,
-            style_class: 'button ddev-menu-preferences-button',
+            style_class: 'ddev-menu-preferences-button',
             track_hover: true,
             child: new St.Icon({
                 icon_name: 'emblem-system-symbolic',
