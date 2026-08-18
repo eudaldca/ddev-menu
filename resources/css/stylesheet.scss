@@ -1,0 +1,112 @@
+$text-color: #4a4a4a;
+$positive-color: #26a269;
+$destructive-color: #c01c28;
+
+.ddev-menu-header {
+    font-weight: bold;
+}
+
+.ddev-menu-preferences-button {
+    padding: 0.35em;
+}
+
+.ddev-menu-message {
+    color: $text-color;
+    font-style: italic;
+}
+
+.ddev-menu-error {
+    color: #ed333b;
+    max-width: 32em;
+}
+
+.ddev-project-state {
+    icon-size: 0.8em;
+    margin-right: 0.35em;
+}
+
+.ddev-project-state-running {
+    color: #2ec27e;
+}
+
+.ddev-project-state-stopped {
+    color: $text-color;
+}
+
+.ddev-project-name {
+    min-width: 12em;
+}
+
+.ddev-project-status {
+    color: $text-color;
+    font-size: 0.9em;
+    margin-left: 1em;
+}
+
+.ddev-project-info-key {
+    min-width: 7em;
+}
+
+.ddev-project-info-value {
+    min-width: 15em;
+}
+
+.ddev-project-info-row {
+    color: $text-color;
+    padding-top: 0.1em;
+    padding-bottom: 0.1em;
+}
+
+.ddev-project-info-row-first {
+    padding-top: 0.6em;
+}
+
+.ddev-project-action-row {
+    padding: 0.2em 0.5em;
+}
+
+.ddev-project-action-row-last {
+    padding-bottom: 0.7em;
+}
+
+.ddev-project-action-row-box {
+    spacing: 0.35em;
+}
+
+.ddev-project-action-button {
+    background-color: rgba(0, 0, 0, 0.12);
+    border-radius: 0.55em;
+    color: $text-color;
+    padding: 0.6em 0.65em 0.5em;
+}
+
+.ddev-project-action-button:hover,
+.ddev-project-action-button:focus {
+    background-color: rgba(0, 0, 0, 0.18);
+}
+
+.ddev-project-action-button:active,
+.ddev-project-action-button:checked {
+    background-color: rgba(0, 0, 0, 0.24);
+}
+
+.ddev-project-action-button-content {
+    spacing: 0.25em;
+}
+
+.ddev-project-action-icon {
+    color: $text-color;
+    icon-size: 1.35em;
+}
+
+.ddev-project-action-label {
+    color: $text-color;
+}
+
+.ddev-project-action-positive {
+    color: $positive-color;
+}
+
+.ddev-project-action-destructive {
+    color: $destructive-color;
+}

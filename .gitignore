@@ -273,4 +273,4 @@ fabric.properties
 # Build files
 dist/
 *.zip
-
+resources/css/stylesheet.css

@@ -58,7 +58,7 @@ export class ProjectActionController {
         }
 
         if (this._isCurrentMenu(menuGeneration))
-            view.setLifecycleBusy(action);
+            view.setLifecycleBusy();
 
         try {
             await DdevService.runAction(this._callbacks.getExecutable(), project, action);
@@ -143,7 +143,7 @@ export class ProjectActionController {
 
         const enable = !currentDetails.xdebugEnabled;
         if (this._isCurrentMenu(menuGeneration))
-            view.setXdebugPending(enable);
+            view.setXdebugPending();
 
         try {
             await DdevService.setXdebug(this._callbacks.getExecutable(), project, enable);

@@ -2,6 +2,7 @@ NAME=ddev-menu
 DOMAIN=eudald.me
 UUID=ddevmenu@$(DOMAIN)
 TS_SOURCES=$(wildcard *.ts) $(shell find src -type f -name '*.ts')
+STYLESHEET_SOURCE=resources/css/stylesheet.scss
 
 .PHONY: all pack install clean
 
@@ -13,7 +14,7 @@ dev: install
 node_modules/.package-lock.json: package.json
 	npm install
 
-dist/extension.js dist/prefs.js: node_modules/.package-lock.json $(TS_SOURCES)
+dist/extension.js dist/prefs.js resources/css/stylesheet.css: node_modules/.package-lock.json $(TS_SOURCES) $(STYLESHEET_SOURCE)
 	npm run build
 
 dist/schemas/gschemas.compiled: schemas/org.gnome.shell.extensions.ddevmenu.gschema.xml Makefile

@@ -1,6 +1,5 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
-import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -40,15 +39,95 @@ type ProjectMenuItemCallbacks = {
     onToggleXdebug: (view: ProjectMenuItem) => void;
 };
 
+type ProjectActionColor = 'destructive' | 'positive';
+
+class ProjectActionButton {
+    readonly actor: St.Button;
+    readonly label: St.Label;
+
+    private _color: ProjectActionColor | null = null;
+    private readonly _icon: St.Icon;
+
+    constructor(label: string, iconName: string, callback: () => void) {
+        this.actor = new St.Button({
+            accessible_name: label,
+            can_focus: true,
+            style_class: 'ddev-project-action-button',
+            x_expand: true,
+        });
+        const content = new St.BoxLayout({
+            style_class: 'ddev-project-action-button-content',
+            vertical: true,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._icon = new St.Icon({
+            icon_name: iconName,
+            style_class: 'ddev-project-action-icon',
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        this.label = new St.Label({
+            style_class: 'ddev-project-action-label',
+            text: label,
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        content.add_child(this._icon);
+        content.add_child(this.label);
+        this.actor.set_child(content);
+        this.actor.connect('clicked', callback);
+    }
+
+    get visible(): boolean {
+        return this.actor.visible;
+    }
+
+    set visible(visible: boolean) {
+        this.actor.visible = visible;
+    }
+
+    setIcon(iconName: string): void {
+        this._icon.icon_name = iconName;
+    }
+
+    setColor(color: ProjectActionColor | null): void {
+        const widgets = [this.actor, this._icon, this.label];
+        if (this._color !== null) {
+            for (const widget of widgets)
+                widget.remove_style_class_name(`ddev-project-action-${this._color}`);
+        }
+
+        this._color = color;
+        if (color !== null) {
+            for (const widget of widgets)
+                widget.add_style_class_name(`ddev-project-action-${color}`);
+        }
+    }
+
+    setLabel(label: string): void {
+        this.label.text = label;
+        this.actor.accessible_name = label;
+    }
+
+    setSensitive(sensitive: boolean): void {
+        this.actor.reactive = sensitive;
+        this.actor.can_focus = sensitive;
+        this.actor.opacity = sensitive ? 255 : 128;
+        if (sensitive)
+            this.actor.remove_style_pseudo_class('insensitive');
+        else
+            this.actor.add_style_pseudo_class('insensitive');
+    }
+}
+
 export class ProjectMenuItem {
     readonly actor: PopupMenu.PopupSubMenuMenuItem;
 
     private readonly _infoLabels: ProjectInfoLabels;
-    private readonly _restartItem: PopupMenu.PopupImageMenuItem;
-    private readonly _stateItem: PopupMenu.PopupImageMenuItem;
+    private readonly _restartItem: ProjectActionButton;
+    private readonly _stateItem: ProjectActionButton;
     private readonly _statusLabel: St.Label;
-    private readonly _xdebugItem: PopupMenu.PopupImageMenuItem;
-    private readonly _xhguiItem: PopupMenu.PopupImageMenuItem;
+    private readonly _xdebugItem: ProjectActionButton;
+    private readonly _xhguiItem: ProjectActionButton;
 
     constructor(
         project: DdevProject,
@@ -77,10 +156,8 @@ export class ProjectMenuItem {
         this._xdebugItem = this._createImageItem(
             'Loading Xdebug…',
             'applications-development-symbolic',
-            () => {
-                GObject.signal_stop_emission_by_name(this._xdebugItem, 'activate');
-                callbacks.onToggleXdebug(this);
-            },
+            () => callbacks.onToggleXdebug(this),
+            false,
         );
         this._xdebugItem.setSensitive(false);
         this._xhguiItem = this._createImageItem(
@@ -94,21 +171,17 @@ export class ProjectMenuItem {
         this._stateItem = this._createImageItem(
             'Start',
             'media-playback-start-symbolic',
-            () => {
-                GObject.signal_stop_emission_by_name(this._stateItem, 'activate');
-                callbacks.onLifecycleAction(
+            () => callbacks.onLifecycleAction(
                     project.status === 'running' ? 'stop' : 'start',
                     this,
-                );
-            },
+                ),
+            false,
         );
         this._restartItem = this._createImageItem(
             'Restart',
             'view-refresh-symbolic',
-            () => {
-                GObject.signal_stop_emission_by_name(this._restartItem, 'activate');
-                callbacks.onLifecycleAction('restart', this);
-            },
+            () => callbacks.onLifecycleAction('restart', this),
+            false,
         );
         this.setLifecycle(project, lifecycleBusy);
 
@@ -116,16 +189,19 @@ export class ProjectMenuItem {
             callbacks.onOpenStateChanged(isOpen, this);
         });
 
-        const actionItems: PopupMenu.PopupBaseMenuItem[] = [];
+        const actionRows: PopupMenu.PopupBaseMenuItem[] = [];
+        const actionItems: ProjectActionButton[] = [];
         if (visibility.startStop)
             actionItems.push(this._stateItem);
         if (visibility.restart)
             actionItems.push(this._restartItem);
         if (visibility.xdebug)
             actionItems.push(this._xdebugItem);
-        this._addMenuSection(actionItems);
+        const actionRow = this._addActionRow(actionItems);
+        if (actionRow !== null)
+            actionRows.push(actionRow);
 
-        const linkItems: PopupMenu.PopupBaseMenuItem[] = [];
+        const linkItems: ProjectActionButton[] = [];
         if (visibility.openSite) {
             linkItems.push(this._createLinkItem(
                 'Open site',
@@ -144,9 +220,11 @@ export class ProjectMenuItem {
         }
         if (visibility.openXhgui)
             linkItems.push(this._xhguiItem);
-        this._addMenuSection(linkItems);
+        const linkRow = this._addActionRow(linkItems);
+        if (linkRow !== null)
+            actionRows.push(linkRow);
 
-        const rootItems: PopupMenu.PopupBaseMenuItem[] = [];
+        const rootItems: ProjectActionButton[] = [];
         if (visibility.openTerminal) {
             rootItems.push(this._createProjectRootItem(
                 'Open in Terminal',
@@ -163,7 +241,11 @@ export class ProjectMenuItem {
                 callbacks.onOpenFiles,
             ));
         }
-        this._addMenuSection(rootItems);
+        const rootRow = this._addActionRow(rootItems);
+        if (rootRow !== null)
+            actionRows.push(rootRow);
+
+        actionRows.at(-1)?.add_style_class_name('ddev-project-action-row-last');
 
         if (details !== null)
             this.setDetails(project, details);
@@ -215,43 +297,36 @@ export class ProjectMenuItem {
                 : 'ddev-project-state-stopped');
         }
 
-        this._stateItem.label.text = isRunning ? 'Stop' : 'Start';
+        this._stateItem.setLabel(isRunning ? 'Stop' : 'Start');
         this._stateItem.setIcon(iconName);
+        this._stateItem.setColor(isRunning ? 'destructive' : 'positive');
         this._stateItem.setSensitive(canRunAction);
-        this._restartItem.label.text = 'Restart';
+        this._restartItem.setLabel('Restart');
         this._restartItem.setSensitive(canRunAction && isRunning);
     }
 
-    setLifecycleBusy(action: DdevAction): void {
-        const progress = action === 'start'
-            ? 'Starting'
-            : action === 'stop'
-                ? 'Stopping'
-                : 'Restarting';
-
-        this._statusLabel.text = `${progress.toLowerCase()}…`;
+    setLifecycleBusy(): void {
         this._stateItem.setSensitive(false);
         this._restartItem.setSensitive(false);
         this._xdebugItem.setSensitive(false);
         this._xhguiItem.setSensitive(false);
-
-        if (action === 'restart')
-            this._restartItem.label.text = `${progress}…`;
-        else
-            this._stateItem.label.text = `${progress}…`;
     }
 
     setXdebug(project: DdevProject, enabled: boolean | null): void {
-        this._xdebugItem.label.text = enabled === null
+        this._xdebugItem.setLabel(enabled === null
             ? 'Loading Xdebug…'
             : enabled
                 ? 'Disable Xdebug'
-                : 'Enable Xdebug';
+                : 'Enable Xdebug');
+        this._xdebugItem.setColor(enabled === null
+            ? null
+            : enabled
+                ? 'destructive'
+                : 'positive');
         this._xdebugItem.setSensitive(enabled !== null && project.status === 'running');
     }
 
-    setXdebugPending(enable: boolean): void {
-        this._xdebugItem.label.text = enable ? 'Enabling Xdebug…' : 'Disabling Xdebug…';
+    setXdebugPending(): void {
         this._xdebugItem.setSensitive(false);
     }
 
@@ -261,13 +336,27 @@ export class ProjectMenuItem {
         this._xhguiItem.setSensitive(false);
     }
 
-    private _addMenuSection(items: PopupMenu.PopupBaseMenuItem[]): void {
+    private _addActionRow(
+        items: ProjectActionButton[],
+    ): PopupMenu.PopupBaseMenuItem | null {
         if (items.length === 0)
-            return;
+            return null;
 
-        this.actor.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        const rowItem = new PopupMenu.PopupBaseMenuItem({
+            can_focus: false,
+            reactive: false,
+        });
+        rowItem.add_style_class_name('ddev-project-action-row');
+        const row = new St.BoxLayout({
+            style_class: 'ddev-project-action-row-box',
+            x_expand: true,
+        });
+        row.layout_manager.homogeneous = true;
         for (const item of items)
-            this.actor.menu.addMenuItem(item);
+            row.add_child(item.actor);
+        rowItem.add_child(row);
+        this.actor.menu.addMenuItem(rowItem);
+        return rowItem;
     }
 
     private _addProjectInfo(
@@ -278,6 +367,7 @@ export class ProjectMenuItem {
             'URL',
             details?.primaryUrl ?? project.primaryUrl ?? '—',
         );
+        primaryUrl.item.add_style_class_name('ddev-project-info-row-first');
         const phpVersion = this._createInfoItem('PHP', details?.phpVersion ?? 'Loading…');
         const database = this._createInfoItem('Database', details?.database ?? 'Loading…');
         const webserverType = this._createInfoItem(
@@ -316,6 +406,7 @@ export class ProjectMenuItem {
             reactive: false,
             can_focus: false,
         });
+        item.add_style_class_name('ddev-project-info-row');
         const keyLabel = new St.Label({
             text: label,
             y_align: Clutter.ActorAlign.CENTER,
@@ -339,10 +430,13 @@ export class ProjectMenuItem {
         label: string,
         iconName: string,
         callback: () => void,
-    ): PopupMenu.PopupImageMenuItem {
-        const item = new PopupMenu.PopupImageMenuItem(label, iconName);
-        item.connect('activate', callback);
-        return item;
+        closeMenu = true,
+    ): ProjectActionButton {
+        return new ProjectActionButton(label, iconName, () => {
+            callback();
+            if (closeMenu)
+                this.actor.menu.itemActivated();
+        });
     }
 
     private _createLinkItem(
@@ -350,7 +444,7 @@ export class ProjectMenuItem {
         iconName: string,
         url: string | null,
         openUri: (label: string, uri: string) => void,
-    ): PopupMenu.PopupImageMenuItem {
+    ): ProjectActionButton {
         const item = this._createImageItem(label, iconName, () => {
             if (url !== null)
                 openUri(label, url);
@@ -364,7 +458,7 @@ export class ProjectMenuItem {
         iconName: string,
         project: DdevProject,
         callback: () => void,
-    ): PopupMenu.PopupImageMenuItem {
+    ): ProjectActionButton {
         const item = this._createImageItem(label, iconName, callback);
         item.setSensitive(
             project.appRoot !== ''

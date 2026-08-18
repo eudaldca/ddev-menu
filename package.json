@@ -16,9 +16,11 @@
   "homepage": "https://github.com/eudaldca/ddev-menu#readme",
   "sideEffects": false,
   "scripts": {
-    "build": "tsc"
+    "build": "tsc && npm run build:css",
+    "build:css": "sass --no-source-map resources/css/stylesheet.scss resources/css/stylesheet.css"
   },
   "devDependencies": {
+    "sass": "^1.92.1",
     "typescript": "^6.0.3"
   },
   "dependencies": {
