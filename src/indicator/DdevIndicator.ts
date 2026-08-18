@@ -13,6 +13,10 @@ import {DdevService} from '../services/DdevService.js';
 import {ProjectDetailsStore} from '../services/ProjectDetailsStore.js';
 import type {DdevProject} from '../types/DdevTypes.js';
 import {ErrorUtils} from '../utils/ErrorUtils.js';
+import {
+    DdevMenuHeaderPresentation,
+    type DdevMenuHeaderAction,
+} from './DdevMenuHeaderPresentation.js';
 import {ProjectActionController} from './ProjectActionController.js';
 import {
     ProjectMenuItem,
@@ -30,7 +34,9 @@ export class DdevIndicator extends PanelMenu.Button {
     private _settings!: Gio.Settings;
     private _settingsChangedId = 0;
     private _openPreferences: (() => void) | null = null;
+    private _headerPresentation: DdevMenuHeaderPresentation | undefined;
     private _submenuPresentation: ProjectSubmenuPresentation | undefined;
+    private _globalActionRunning = false;
 
     private get _popupMenu(): PopupMenu.PopupMenu {
         return this.menu as PopupMenu.PopupMenu;
@@ -57,6 +63,13 @@ export class DdevIndicator extends PanelMenu.Button {
     initialize(settings: Gio.Settings, openPreferences: () => void): void {
         this._settings = settings;
         this._openPreferences = openPreferences;
+        this._headerPresentation = new DdevMenuHeaderPresentation({
+            onGlobalAction: action => void this._runGlobalAction(action),
+            onOpenPreferences: () => {
+                this._popupMenu.close();
+                this._openPreferences?.();
+            },
+        });
         this._detailsStore = new ProjectDetailsStore(() => this._ddevExecutable());
         this._projectActions = new ProjectActionController(this._detailsStore, {
             getExecutable: () => this._ddevExecutable(),
@@ -88,6 +101,9 @@ export class DdevIndicator extends PanelMenu.Button {
     }
 
     async refresh(): Promise<void> {
+        if (this._globalActionRunning)
+            return;
+
         const requestId = ++this._requestId;
         if (this._projects === null)
             this._showMessage('Loading DDEV projects…');
@@ -126,6 +142,7 @@ export class DdevIndicator extends PanelMenu.Button {
         this._projectActions = undefined;
         this._detailsStore?.clear();
         this._detailsStore = undefined;
+        this._headerPresentation = undefined;
         this._submenuPresentation?.destroy();
         this._submenuPresentation = undefined;
         super.destroy();
@@ -161,32 +178,61 @@ export class DdevIndicator extends PanelMenu.Button {
         this._submenuPresentation?.reset();
         this._popupMenu.removeAll();
 
-        const header = new PopupMenu.PopupMenuItem('DDEV projects', {
-            reactive: false,
-            can_focus: false,
-        });
-        header.label.add_style_class_name('ddev-menu-header');
-        header.label.x_expand = true;
-
-        const preferencesButton = new St.Button({
-            accessible_name: 'Preferences',
-            can_focus: true,
-            reactive: true,
-            style_class: 'ddev-menu-preferences-button',
-            track_hover: true,
-            child: new St.Icon({
-                icon_name: 'emblem-system-symbolic',
-                style_class: 'popup-menu-icon',
-            }),
-        });
-        preferencesButton.connect('clicked', () => {
-            this._popupMenu.close();
-            this._openPreferences?.();
-        });
-        header.add_child(preferencesButton);
-
-        this._popupMenu.addMenuItem(header);
+        const header = this._headerPresentation?.create(!this._globalActionRunning);
+        if (header !== undefined)
+            this._popupMenu.addMenuItem(header);
         this._popupMenu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+    }
+
+    private async _runGlobalAction(action: DdevMenuHeaderAction): Promise<void> {
+        if (this._globalActionRunning)
+            return;
+
+        const previousStates = this._projects?.map(project => ({
+            project,
+            status: project.status,
+            statusDescription: project.statusDescription,
+        })) ?? [];
+        this._globalActionRunning = true;
+        this._requestId++;
+        if (this._projects === null) {
+            this._showMessage('Running DDEV command…');
+        } else {
+            for (const project of this._projects) {
+                project.status = 'stopping';
+                project.statusDescription = 'stopping';
+            }
+            this._showProjects(this._projects);
+        }
+
+        try {
+            if (action === 'stop')
+                await DdevService.stopAll(this._ddevExecutable());
+            else
+                await DdevService.powerOff(this._ddevExecutable());
+        } catch (error) {
+            if (this._destroyed)
+                return;
+
+            this._globalActionRunning = false;
+            for (const previousState of previousStates) {
+                previousState.project.status = previousState.status;
+                previousState.project.statusDescription = previousState.statusDescription;
+            }
+            const label = action === 'stop' ? 'stop all projects' : 'power off DDEV';
+            const message = `Unable to ${label}: ${ErrorUtils.message(error)}`;
+            this._showError(message);
+            Main.notifyError('DDEV menu', message);
+            return;
+        }
+
+        if (this._destroyed)
+            return;
+
+        this._globalActionRunning = false;
+        this._projects = null;
+        this._detailsStore?.clear();
+        await this.refresh();
     }
 
     private _showMessage(message: string): void {
@@ -273,7 +319,8 @@ export class DdevIndicator extends PanelMenu.Button {
                     void this._projectActions?.toggleXdebug(project, projectView);
                 },
             },
-            this._projectActions?.isLifecycleActionRunning(project) ?? false,
+            this._globalActionRunning
+                || (this._projectActions?.isLifecycleActionRunning(project) ?? false),
         );
 
         return view.actor;

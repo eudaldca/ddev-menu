@@ -6,8 +6,12 @@ $destructive-color: #c01c28;
     font-weight: bold;
 }
 
-.ddev-menu-preferences-button {
+.ddev-menu-header-button {
     padding: 0.35em;
+}
+
+.ddev-menu-header-button:insensitive {
+    opacity: 0.5;
 }
 
 .ddev-menu-message {

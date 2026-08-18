@@ -47,6 +47,14 @@ export class DdevService {
         });
     }
 
+    static stopAll(executable: string | null): Promise<void> {
+        return this.runGlobalCommand(executable, ['stop', '--all']);
+    }
+
+    static powerOff(executable: string | null): Promise<void> {
+        return this.runGlobalCommand(executable, ['poweroff']);
+    }
+
     static describe(
         executable: string | null,
         project: DdevProject,
@@ -172,6 +180,46 @@ export class DdevService {
                     }
 
                     resolve(stdout ?? '');
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        });
+    }
+
+    private static runGlobalCommand(
+        executable: string | null,
+        args: string[],
+    ): Promise<void> {
+        if (executable === null) {
+            return Promise.reject(new Error('ddev was not found in the GNOME Shell PATH'));
+        }
+
+        let process: Gio.Subprocess;
+        try {
+            process = Gio.Subprocess.new(
+                [executable, ...args, '--json-output'],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
+            );
+        } catch (error) {
+            return Promise.reject(error);
+        }
+
+        return new Promise((resolve, reject) => {
+            process.communicate_utf8_async(null, null, (_source, result) => {
+                try {
+                    const [, stdout, stderr] = process.communicate_utf8_finish(result);
+
+                    if (!process.get_successful()) {
+                        reject(this.commandError(
+                            stdout,
+                            stderr,
+                            process.get_exit_status(),
+                        ));
+                        return;
+                    }
+
+                    resolve();
                 } catch (error) {
                     reject(error);
                 }

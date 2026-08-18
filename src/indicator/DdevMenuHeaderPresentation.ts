@@ -1,0 +1,159 @@
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+
+const TOOLTIP_DELAY_MS = 500;
+
+export type DdevMenuHeaderAction = 'stop' | 'poweroff';
+
+type DdevMenuHeaderCallbacks = {
+    onGlobalAction: (action: DdevMenuHeaderAction) => void;
+    onOpenPreferences: () => void;
+};
+
+export class DdevMenuHeaderPresentation {
+    constructor(private readonly _callbacks: DdevMenuHeaderCallbacks) {}
+
+    create(globalActionsEnabled: boolean): PopupMenu.PopupMenuItem {
+        const header = new PopupMenu.PopupMenuItem('DDEV projects', {
+            reactive: false,
+            can_focus: false,
+        });
+        header.label.add_style_class_name('ddev-menu-header');
+        header.label.x_expand = true;
+        header.label.x_align = Clutter.ActorAlign.CENTER;
+
+        const leftActions = new St.BoxLayout({
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        leftActions.add_child(this._createButton(
+            'media-playback-stop-symbolic',
+            'Stop all projects',
+            'Stop all DDEV projects',
+            () => this._callbacks.onGlobalAction('stop'),
+            globalActionsEnabled,
+        ));
+        leftActions.add_child(this._createButton(
+            'system-shutdown-symbolic',
+            'Power off DDEV',
+            'Power off DDEV and stop all containers',
+            () => this._callbacks.onGlobalAction('poweroff'),
+            globalActionsEnabled,
+        ));
+
+        const rightActions = new St.Widget({
+            layout_manager: new Clutter.BinLayout(),
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        rightActions.add_constraint(new Clutter.BindConstraint({
+            coordinate: Clutter.BindCoordinate.WIDTH,
+            source: leftActions,
+        }));
+        const preferencesButton = this._createButton(
+            'emblem-system-symbolic',
+            'Preferences',
+            'Open DDEV menu settings',
+            () => this._callbacks.onOpenPreferences(),
+        );
+        preferencesButton.x_align = Clutter.ActorAlign.END;
+        rightActions.add_child(preferencesButton);
+
+        header.insert_child_at_index(leftActions, 0);
+        header.add_child(rightActions);
+
+        return header;
+    }
+
+    private _createButton(
+        iconName: string,
+        accessibleName: string,
+        tooltipText: string,
+        onClicked: () => void,
+        reactive = true,
+    ): St.Button {
+        const button = new St.Button({
+            accessible_name: accessibleName,
+            can_focus: reactive,
+            reactive,
+            style_class: 'ddev-menu-header-button',
+            track_hover: true,
+            child: new St.Icon({
+                icon_name: iconName,
+                style_class: 'popup-menu-icon',
+            }),
+        });
+        if (!reactive)
+            button.add_style_pseudo_class('insensitive');
+
+        const tooltip = new St.Label({
+            style_class: 'dash-label ddev-menu-tooltip',
+            text: tooltipText,
+            visible: false,
+        });
+        Main.layoutManager.addTopChrome(tooltip);
+
+        let tooltipTimeoutId = 0;
+        const cancelTooltipTimeout = (): void => {
+            if (tooltipTimeoutId === 0)
+                return;
+
+            GLib.Source.remove(tooltipTimeoutId);
+            tooltipTimeoutId = 0;
+        };
+
+        button.connect('notify::hover', () => {
+            cancelTooltipTimeout();
+            if (!button.hover || !button.reactive) {
+                tooltip.hide();
+                return;
+            }
+
+            tooltipTimeoutId = GLib.timeout_add(
+                GLib.PRIORITY_DEFAULT,
+                TOOLTIP_DELAY_MS,
+                () => {
+                    tooltipTimeoutId = 0;
+                    if (!button.hover || !button.reactive)
+                        return GLib.SOURCE_REMOVE;
+
+                    const [buttonX, buttonY] = button.get_transformed_position();
+                    const [buttonWidth, buttonHeight] = button.get_transformed_size();
+                    const [, tooltipWidth] = tooltip.get_preferred_width(-1);
+                    const [, tooltipHeight] = tooltip.get_preferred_height(tooltipWidth);
+                    const monitor = Main.layoutManager.findMonitorForActor(button);
+                    let tooltipX = buttonX + (buttonWidth - tooltipWidth) / 2;
+                    let tooltipY = buttonY + buttonHeight + 6;
+
+                    if (monitor !== undefined) {
+                        tooltipX = Math.max(
+                            monitor.x + 6,
+                            Math.min(tooltipX, monitor.x + monitor.width - tooltipWidth - 6),
+                        );
+                        tooltipY = Math.max(
+                            monitor.y + 6,
+                            Math.min(tooltipY, monitor.y + monitor.height - tooltipHeight - 6),
+                        );
+                    }
+
+                    tooltip.set_position(Math.round(tooltipX), Math.round(tooltipY));
+                    tooltip.show();
+                    return GLib.SOURCE_REMOVE;
+                },
+            );
+        });
+        button.connect('clicked', () => {
+            cancelTooltipTimeout();
+            tooltip.hide();
+            onClicked();
+        });
+        button.connect('destroy', () => {
+            cancelTooltipTimeout();
+            tooltip.destroy();
+        });
+
+        return button;
+    }
+}
