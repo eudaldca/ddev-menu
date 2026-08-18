@@ -20,6 +20,7 @@ import type {
 } from '../types/DdevTypes.js';
 import {AsyncUtils} from '../utils/AsyncUtils.js';
 import {ErrorUtils} from '../utils/ErrorUtils.js';
+import {ProjectSubmenuPresentation} from './ProjectSubmenuPresentation.js';
 
 export class DdevIndicator extends PanelMenu.Button {
     private _requestId = 0;
@@ -34,6 +35,7 @@ export class DdevIndicator extends PanelMenu.Button {
     private _settings!: Gio.Settings;
     private _settingsChangedId = 0;
     private _openPreferences: (() => void) | null = null;
+    private _submenuPresentation: ProjectSubmenuPresentation | undefined;
 
     private get _popupMenu(): PopupMenu.PopupMenu {
         return this.menu as PopupMenu.PopupMenu;
@@ -60,6 +62,8 @@ export class DdevIndicator extends PanelMenu.Button {
     initialize(settings: Gio.Settings, openPreferences: () => void): void {
         this._settings = settings;
         this._openPreferences = openPreferences;
+        this._submenuPresentation = new ProjectSubmenuPresentation(this._popupMenu);
+        this._submenuPresentation.initialize();
         this._settingsChangedId = this._settings.connect(
             'changed',
             (_settings, key) => this._onSettingChanged(key),
@@ -76,7 +80,6 @@ export class DdevIndicator extends PanelMenu.Button {
                 void this.refresh();
             }
         });
-
         void this.refresh();
     }
 
@@ -115,6 +118,8 @@ export class DdevIndicator extends PanelMenu.Button {
             this._settingsChangedId = 0;
         }
         this._openPreferences = null;
+        this._submenuPresentation?.destroy();
+        this._submenuPresentation = undefined;
         super.destroy();
     }
 
@@ -147,6 +152,7 @@ export class DdevIndicator extends PanelMenu.Button {
 
     private _resetMenu(): void {
         this._menuGeneration++;
+        this._submenuPresentation?.reset();
         this._popupMenu.removeAll();
 
         const header = new PopupMenu.PopupMenuItem('DDEV projects', {
@@ -269,6 +275,8 @@ export class DdevIndicator extends PanelMenu.Button {
         const menuGeneration = this._menuGeneration;
         let detailsRequested = false;
         item.menu.connect('open-state-changed', (_menu, isOpen) => {
+            this._submenuPresentation?.handleOpenState(item, isOpen);
+
             if (isOpen && !detailsRequested) {
                 detailsRequested = true;
                 void this._loadProjectDetails(project, detailsView, menuGeneration);
