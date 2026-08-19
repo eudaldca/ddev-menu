@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.ddevmenu" path="/org/gnome/shell/extensions/ddevmenu/">
+  <schema id="org.gnome.shell.extensions.ddevmenu" path="/org/gnome/shell/extensions/ddevmenu/" gettext-domain="ddev-menu">
     <key name="ddev-binary" type="s">
       <default>''</default>
       <summary>DDEV executable</summary>

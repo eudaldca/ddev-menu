@@ -1,6 +1,7 @@
 {
   "name": "DDEV menu",
   "description": "Menu to manage local DDEV projects",
+  "gettext-domain": "ddev-menu",
   "uuid": "ddevmenu@eudald.me",
   "settings-schema": "org.gnome.shell.extensions.ddevmenu",
   "shell-version": [

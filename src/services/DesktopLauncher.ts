@@ -1,5 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 export class DesktopLauncher {
     private constructor() {}
@@ -30,7 +31,7 @@ export class DesktopLauncher {
             return;
         }
 
-        throw new Error('No supported terminal application was found');
+        throw new Error(_('No supported terminal application was found'));
     }
 
     static openUri(uri: string): void {

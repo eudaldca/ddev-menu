@@ -3,7 +3,10 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {
+    Extension,
+    gettext as _,
+} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
@@ -13,6 +16,7 @@ import {ProjectDetailsStore} from '../services/ProjectDetailsStore.js';
 import type {DdevProject} from '../types/DdevTypes.js';
 import {DdevExecutable} from '../utils/DdevExecutable.js';
 import {ErrorUtils} from '../utils/ErrorUtils.js';
+import {formatMessage} from '../utils/FormatMessage.js';
 import {
     DdevMenuHeaderPresentation,
     type DdevMenuHeaderAction,
@@ -43,7 +47,7 @@ export class DdevIndicator extends PanelMenu.Button {
     }
 
     override _init(): void {
-        super._init(0.0, 'DDEV projects');
+        super._init(0.0, _('DDEV projects'));
 
         const extension = Extension.lookupByURL(import.meta.url);
         const iconFile = extension?.dir
@@ -57,7 +61,7 @@ export class DdevIndicator extends PanelMenu.Button {
             style_class: 'system-status-icon',
         }));
 
-        this._showMessage('Open the menu to load DDEV projects');
+        this._showMessage(_('Open the menu to load DDEV projects'));
     }
 
     initialize(settings: Gio.Settings, openPreferences: () => void): void {
@@ -106,7 +110,7 @@ export class DdevIndicator extends PanelMenu.Button {
 
         const requestId = ++this._requestId;
         if (this._projects === null)
-            this._showMessage('Loading DDEV projects…');
+            this._showMessage(_('Loading DDEV projects…'));
 
         try {
             const projects = await DdevService.list(this._ddevExecutable());
@@ -122,10 +126,16 @@ export class DdevIndicator extends PanelMenu.Button {
                 return;
 
             if (this._projects === null) {
-                this._showError(`Unable to list projects: ${ErrorUtils.message(error)}`);
+                this._showError(formatMessage(
+                    _('Unable to list projects: {error}'),
+                    {error: ErrorUtils.message(error)},
+                ));
             } else {
                 this._showProjects(this._projects);
-                console.warn(`Unable to refresh DDEV projects: ${ErrorUtils.message(error)}`);
+                console.warn(formatMessage(
+                    _('Unable to refresh DDEV projects: {error}'),
+                    {error: ErrorUtils.message(error)},
+                ));
             }
         }
     }
@@ -157,7 +167,7 @@ export class DdevIndicator extends PanelMenu.Button {
             this._requestId++;
             this._projects = null;
             this._detailsStore?.clear();
-            this._showMessage('Loading DDEV projects…');
+            this._showMessage(_('Loading DDEV projects…'));
             void this.refresh();
             return;
         }
@@ -193,7 +203,7 @@ export class DdevIndicator extends PanelMenu.Button {
         this._globalActionRunning = true;
         this._requestId++;
         if (this._projects === null) {
-            this._showMessage('Running DDEV command…');
+            this._showMessage(_('Running DDEV command…'));
         } else {
             for (const project of this._projects) {
                 project.status = 'stopping';
@@ -216,10 +226,13 @@ export class DdevIndicator extends PanelMenu.Button {
                 previousState.project.status = previousState.status;
                 previousState.project.statusDescription = previousState.statusDescription;
             }
-            const label = action === 'stop' ? 'stop all projects' : 'power off DDEV';
-            const message = `Unable to ${label}: ${ErrorUtils.message(error)}`;
+            const label = action === 'stop' ? _('stop all projects') : _('power off DDEV');
+            const message = formatMessage(
+                _('Unable to {action}: {error}'),
+                {action: label, error: ErrorUtils.message(error)},
+            );
             this._showError(message);
-            Main.notifyError('DDEV menu', message);
+            Main.notifyError(_('DDEV menu'), message);
             return;
         }
 
@@ -258,7 +271,7 @@ export class DdevIndicator extends PanelMenu.Button {
         this._resetMenu();
 
         if (projects.length === 0) {
-            const emptyItem = new PopupMenu.PopupMenuItem('No DDEV projects found', {
+            const emptyItem = new PopupMenu.PopupMenuItem(_('No DDEV projects found'), {
                 reactive: false,
                 can_focus: false,
             });
@@ -310,7 +323,7 @@ export class DdevIndicator extends PanelMenu.Button {
                 onOpenXhgui: () => {
                     const details = this._detailsStore?.get(project);
                     if (details?.xhguiRunning && details.xhguiUrl !== null)
-                        this._openUri('Open XHGui', details.xhguiUrl);
+                        this._openUri(_('Open XHGui'), details.xhguiUrl);
                 },
                 onToggleXdebug: projectView => {
                     void this._projectActions?.toggleXdebug(project, projectView);
@@ -326,7 +339,10 @@ export class DdevIndicator extends PanelMenu.Button {
     private _preloadProjectDetails(projects: DdevProject[]): void {
         this._detailsStore?.preload(projects, {
             onError: (project, error) => {
-                console.warn(`Unable to preload details for ${project.name}: ${ErrorUtils.message(error)}`);
+                console.warn(formatMessage(
+                    _('Unable to preload details for {project}: {error}'),
+                    {project: project.name, error: ErrorUtils.message(error)},
+                ));
             },
             skip: project => this._projectActions?.isLifecycleActionRunning(project) ?? false,
         });
@@ -370,7 +386,10 @@ export class DdevIndicator extends PanelMenu.Button {
                 return;
 
             view.setDetailsUnavailable();
-            console.warn(`Unable to describe ${project.name}: ${ErrorUtils.message(error)}`);
+            console.warn(formatMessage(
+                _('Unable to describe {project}: {error}'),
+                {project: project.name, error: ErrorUtils.message(error)},
+            ));
         }
     }
 
@@ -378,9 +397,12 @@ export class DdevIndicator extends PanelMenu.Button {
         try {
             DesktopLauncher.openTerminal(project.appRoot);
         } catch (error) {
-            const message = `Unable to open ${project.name} in a terminal: ${ErrorUtils.message(error)}`;
+            const message = formatMessage(
+                _('Unable to open {project} in a terminal: {error}'),
+                {project: project.name, error: ErrorUtils.message(error)},
+            );
             this._showError(message);
-            Main.notifyError('DDEV menu', message);
+            Main.notifyError(_('DDEV menu'), message);
         }
     }
 
@@ -388,7 +410,7 @@ export class DdevIndicator extends PanelMenu.Button {
         try {
             DesktopLauncher.openFolder(project.appRoot);
         } catch (error) {
-            this._showLaunchError('Open project folder', error);
+            this._showLaunchError(_('Open project folder'), error);
         }
     }
 
@@ -401,9 +423,12 @@ export class DdevIndicator extends PanelMenu.Button {
     }
 
     private _showLaunchError(label: string, error: unknown): void {
-        const message = `${label} failed: ${ErrorUtils.message(error)}`;
+        const message = formatMessage(
+            _('{action} failed: {error}'),
+            {action: label, error: ErrorUtils.message(error)},
+        );
         this._showError(message);
-        Main.notifyError('DDEV menu', message);
+        Main.notifyError(_('DDEV menu'), message);
     }
 }
 

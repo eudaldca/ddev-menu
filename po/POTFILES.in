@@ -1,0 +1,10 @@
+po/static-strings.js
+src/extension.ts
+src/prefs.ts
+src/indicator/DdevIndicator.ts
+src/indicator/DdevMenuHeaderPresentation.ts
+src/indicator/ProjectActionController.ts
+src/indicator/ProjectMenuItem.ts
+src/services/DesktopLauncher.ts
+src/services/DdevService.ts
+src/utils/DdevExecutable.ts

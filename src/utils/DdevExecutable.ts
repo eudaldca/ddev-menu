@@ -1,5 +1,8 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+import {formatMessage} from './FormatMessage.js';
 
 export class DdevExecutable {
     private constructor() {}
@@ -12,12 +15,12 @@ export class DdevExecutable {
     static missingMessage(settings: Gio.Settings): string {
         const configuredExecutable = settings.get_string('ddev-binary').trim();
         if (configuredExecutable !== '') {
-            return `The configured DDEV executable “${configuredExecutable}” `
-                + 'was not found or is not executable. Locate the DDEV binary '
-                + 'in this extension’s preferences, or install DDEV.';
+            return formatMessage(
+                _('The configured DDEV executable “{executable}” was not found or is not executable. Locate the DDEV binary in this extension’s preferences, or install DDEV.'),
+                {executable: configuredExecutable},
+            );
         }
 
-        return 'The DDEV executable was not found. Locate the DDEV binary '
-            + 'in this extension’s preferences, or install DDEV.';
+        return _('The DDEV executable was not found. Locate the DDEV binary in this extension’s preferences, or install DDEV.');
     }
 }

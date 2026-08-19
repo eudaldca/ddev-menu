@@ -1,4 +1,5 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {DdevService} from '../services/DdevService.js';
 import {ProjectDetailsStore} from '../services/ProjectDetailsStore.js';
@@ -9,6 +10,7 @@ import type {
 } from '../types/DdevTypes.js';
 import {AsyncUtils} from '../utils/AsyncUtils.js';
 import {ErrorUtils} from '../utils/ErrorUtils.js';
+import {formatMessage} from '../utils/FormatMessage.js';
 import {ProjectMenuItem} from './ProjectMenuItem.js';
 
 type ProjectActionControllerCallbacks = {
@@ -73,8 +75,16 @@ export class ProjectActionController {
                 if (details !== undefined)
                     view.setDetails(project, details);
             }
-            const message = `Unable to ${action} ${project.name}: ${ErrorUtils.message(error)}`;
-            Main.notifyError('DDEV menu', message);
+            const template = action === 'start'
+                ? _('Unable to start {project}: {error}')
+                : action === 'stop'
+                    ? _('Unable to stop {project}: {error}')
+                    : _('Unable to restart {project}: {error}');
+            const message = formatMessage(template, {
+                project: project.name,
+                error: ErrorUtils.message(error),
+            });
+            Main.notifyError(_('DDEV menu'), message);
             return;
         }
 
@@ -102,7 +112,10 @@ export class ProjectActionController {
         try {
             details = await this._detailsStore.request(project);
         } catch (error) {
-            console.warn(`Unable to refresh details for ${project.name}: ${ErrorUtils.message(error)}`);
+            console.warn(formatMessage(
+                _('Unable to refresh details for {project}: {error}'),
+                {project: project.name, error: ErrorUtils.message(error)},
+            ));
         } finally {
             this._lifecycleActions.delete(key);
         }
@@ -136,8 +149,11 @@ export class ProjectActionController {
 
         const currentDetails = this._detailsStore.get(project);
         if (currentDetails?.xdebugEnabled === null || currentDetails === undefined) {
-            const message = `Unable to determine the Xdebug status for ${project.name}`;
-            Main.notifyError('DDEV menu', message);
+            const message = formatMessage(
+                _('Unable to determine the Xdebug status for {project}'),
+                {project: project.name},
+            );
+            Main.notifyError(_('DDEV menu'), message);
             return;
         }
 
@@ -168,8 +184,11 @@ export class ProjectActionController {
 
             if (this._isCurrentMenu(menuGeneration))
                 view.setXdebug(project, currentDetails.xdebugEnabled);
-            const message = `Unable to toggle Xdebug for ${project.name}: ${ErrorUtils.message(error)}`;
-            Main.notifyError('DDEV menu', message);
+            const message = formatMessage(
+                _('Unable to toggle Xdebug for {project}: {error}'),
+                {project: project.name, error: ErrorUtils.message(error)},
+            );
+            Main.notifyError(_('DDEV menu'), message);
         }
     }
 
@@ -194,7 +213,14 @@ export class ProjectActionController {
             if (refreshedProject !== undefined)
                 Object.assign(project, refreshedProject);
         } catch (error) {
-            console.warn(`Unable to refresh ${project.name} after ${action}: ${ErrorUtils.message(error)}`);
+            console.warn(formatMessage(
+                _('Unable to refresh {project} after {action}: {error}'),
+                {
+                    project: project.name,
+                    action,
+                    error: ErrorUtils.message(error),
+                },
+            ));
         }
     }
 }

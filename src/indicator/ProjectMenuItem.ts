@@ -3,6 +3,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import type {
     DdevAction,
@@ -143,7 +144,7 @@ export class ProjectMenuItem {
         this.actor.label.add_style_class_name('ddev-project-name');
 
         this._statusLabel = new St.Label({
-            text: project.statusDescription,
+            text: this._statusDescription(project),
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._statusLabel.add_style_class_name('ddev-project-status');
@@ -154,14 +155,14 @@ export class ProjectMenuItem {
 
         this._infoLabels = this._addProjectInfo(project, details);
         this._xdebugItem = this._createImageItem(
-            'Loading Xdebug…',
+            _('Loading Xdebug…'),
             'applications-development-symbolic',
             () => callbacks.onToggleXdebug(this),
             false,
         );
         this._xdebugItem.setSensitive(false);
         this._xhguiItem = this._createImageItem(
-            'Open XHGui',
+            _('Open XHGui'),
             'utilities-system-monitor-symbolic',
             callbacks.onOpenXhgui,
         );
@@ -169,7 +170,7 @@ export class ProjectMenuItem {
         this._xhguiItem.setSensitive(false);
 
         this._stateItem = this._createImageItem(
-            'Start',
+            _('Start'),
             'media-playback-start-symbolic',
             () => callbacks.onLifecycleAction(
                     project.status === 'running' ? 'stop' : 'start',
@@ -178,7 +179,7 @@ export class ProjectMenuItem {
             false,
         );
         this._restartItem = this._createImageItem(
-            'Restart',
+            _('Restart'),
             'view-refresh-symbolic',
             () => callbacks.onLifecycleAction('restart', this),
             false,
@@ -204,7 +205,7 @@ export class ProjectMenuItem {
         const linkItems: ProjectActionButton[] = [];
         if (visibility.openSite) {
             linkItems.push(this._createLinkItem(
-                'Open site',
+                _('Open site'),
                 'web-browser-symbolic',
                 project.primaryUrl,
                 callbacks.onOpenUri,
@@ -212,7 +213,7 @@ export class ProjectMenuItem {
         }
         if (visibility.openMailpit) {
             linkItems.push(this._createLinkItem(
-                'Open Mailpit',
+                _('Open Mailpit'),
                 'mail-unread-symbolic',
                 project.mailpitUrl,
                 callbacks.onOpenUri,
@@ -227,7 +228,7 @@ export class ProjectMenuItem {
         const rootItems: ProjectActionButton[] = [];
         if (visibility.openTerminal) {
             rootItems.push(this._createProjectRootItem(
-                'Open in Terminal',
+                _('Open in Terminal'),
                 'utilities-terminal-symbolic',
                 project,
                 callbacks.onOpenTerminal,
@@ -235,7 +236,7 @@ export class ProjectMenuItem {
         }
         if (visibility.openFiles) {
             rootItems.push(this._createProjectRootItem(
-                'Open in Files',
+                _('Open in Files'),
                 'folder-open-symbolic',
                 project,
                 callbacks.onOpenFiles,
@@ -273,8 +274,8 @@ export class ProjectMenuItem {
             this._infoLabels.webserverType,
             this._infoLabels.nodejsVersion,
         ]) {
-            if (label.text === 'Loading…')
-                label.text = 'Unavailable';
+            if (label.text === _('Loading…'))
+                label.text = _('Unavailable');
         }
     }
 
@@ -285,7 +286,7 @@ export class ProjectMenuItem {
             : 'media-playback-start-symbolic';
         const canRunAction = project.appRoot !== '' && !busy;
 
-        this._statusLabel.text = project.statusDescription;
+        this._statusLabel.text = this._statusDescription(project);
         if (this.actor.icon !== undefined) {
             this.actor.icon.icon_name = isRunning
                 ? 'media-playback-start-symbolic'
@@ -297,11 +298,11 @@ export class ProjectMenuItem {
                 : 'ddev-project-state-stopped');
         }
 
-        this._stateItem.setLabel(isRunning ? 'Stop' : 'Start');
+        this._stateItem.setLabel(isRunning ? _('Stop') : _('Start'));
         this._stateItem.setIcon(iconName);
         this._stateItem.setColor(isRunning ? 'destructive' : 'positive');
         this._stateItem.setSensitive(canRunAction);
-        this._restartItem.setLabel('Restart');
+        this._restartItem.setLabel(_('Restart'));
         this._restartItem.setSensitive(canRunAction && isRunning);
     }
 
@@ -314,10 +315,10 @@ export class ProjectMenuItem {
 
     setXdebug(project: DdevProject, enabled: boolean | null): void {
         this._xdebugItem.setLabel(enabled === null
-            ? 'Loading Xdebug…'
+            ? _('Loading Xdebug…')
             : enabled
-                ? 'Disable Xdebug'
-                : 'Enable Xdebug');
+                ? _('Disable Xdebug')
+                : _('Enable Xdebug'));
         this._xdebugItem.setColor(enabled === null
             ? null
             : enabled
@@ -359,24 +360,39 @@ export class ProjectMenuItem {
         return rowItem;
     }
 
+    private _statusDescription(project: DdevProject): string {
+        switch (project.status) {
+        case 'running':
+            return _('running');
+        case 'stopped':
+            return _('stopped');
+        case 'stopping':
+            return _('stopping');
+        case 'unknown':
+            return _('unknown');
+        default:
+            return project.statusDescription;
+        }
+    }
+
     private _addProjectInfo(
         project: DdevProject,
         details: DdevProjectDetails | null,
     ): ProjectInfoLabels {
         const primaryUrl = this._createInfoItem(
-            'URL',
+            _('URL'),
             details?.primaryUrl ?? project.primaryUrl ?? '—',
         );
         primaryUrl.item.add_style_class_name('ddev-project-info-row-first');
-        const phpVersion = this._createInfoItem('PHP', details?.phpVersion ?? 'Loading…');
-        const database = this._createInfoItem('Database', details?.database ?? 'Loading…');
+        const phpVersion = this._createInfoItem(_('PHP'), details?.phpVersion ?? _('Loading…'));
+        const database = this._createInfoItem(_('Database'), details?.database ?? _('Loading…'));
         const webserverType = this._createInfoItem(
-            'Webserver',
-            details?.webserverType ?? 'Loading…',
+            _('Webserver'),
+            details?.webserverType ?? _('Loading…'),
         );
         const nodejsVersion = this._createInfoItem(
-            'Node.js',
-            details?.nodejsVersion ?? project.nodejsVersion ?? 'Loading…',
+            _('Node.js'),
+            details?.nodejsVersion ?? project.nodejsVersion ?? _('Loading…'),
         );
 
         for (const {item} of [

@@ -1,0 +1,19 @@
+// This file is only an extraction manifest for strings in formats that
+// xgettext cannot read directly. It is not included in the extension.
+const metadata = [
+    _('DDEV menu'),
+    _('Menu to manage local DDEV projects'),
+];
+
+const schema = [
+    _('DDEV executable'),
+    _('An executable path that overrides looking up ddev in PATH. An empty value uses PATH.'),
+    _('Show the start or stop action'),
+    _('Show the restart action'),
+    _('Show the Xdebug action'),
+    _('Show the open site action'),
+    _('Show the open Mailpit action'),
+    _('Show the open XHGui action'),
+    _('Show the open in Terminal action'),
+    _('Show the open in Files action'),
+];

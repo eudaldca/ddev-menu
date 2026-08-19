@@ -4,6 +4,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const TOOLTIP_DELAY_MS = 500;
 
@@ -18,7 +19,7 @@ export class DdevMenuHeaderPresentation {
     constructor(private readonly _callbacks: DdevMenuHeaderCallbacks) {}
 
     create(globalActionsEnabled: boolean): PopupMenu.PopupMenuItem {
-        const header = new PopupMenu.PopupMenuItem('DDEV projects', {
+        const header = new PopupMenu.PopupMenuItem(_('DDEV projects'), {
             reactive: false,
             can_focus: false,
         });
@@ -31,15 +32,15 @@ export class DdevMenuHeaderPresentation {
         });
         leftActions.add_child(this._createButton(
             'media-playback-stop-symbolic',
-            'Stop all projects',
-            'Stop all DDEV projects',
+            _('Stop all projects'),
+            _('Stop all DDEV projects'),
             () => this._callbacks.onGlobalAction('stop'),
             globalActionsEnabled,
         ));
         leftActions.add_child(this._createButton(
             'system-shutdown-symbolic',
-            'Power off DDEV',
-            'Power off DDEV and stop all containers',
+            _('Power off DDEV'),
+            _('Power off DDEV and stop all containers'),
             () => this._callbacks.onGlobalAction('poweroff'),
             globalActionsEnabled,
         ));
@@ -54,8 +55,8 @@ export class DdevMenuHeaderPresentation {
         }));
         const preferencesButton = this._createButton(
             'emblem-system-symbolic',
-            'Preferences',
-            'Open DDEV menu settings',
+            _('Preferences'),
+            _('Open DDEV menu settings'),
             () => this._callbacks.onOpenPreferences(),
         );
         preferencesButton.x_align = Clutter.ActorAlign.END;

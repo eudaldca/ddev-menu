@@ -1,0 +1,283 @@
+# Translation template for DDEV menu.
+# Copyright (C) 2026 DDEV menu contributors
+# This file is distributed under the same license as the DDEV menu package.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: DDEV menu 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/eudaldca/ddev-menu/issues\n"
+"POT-Creation-Date: 2026-08-18 00:00+0200\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "An executable path that overrides looking up ddev in PATH. An empty value uses PATH."
+msgstr ""
+
+msgid "Choose which actions are shown for every project."
+msgstr ""
+
+msgid "DDEV did not provide a project directory for {project}"
+msgstr ""
+
+msgid "DDEV did not return a project list"
+msgstr ""
+
+msgid "DDEV did not return project details"
+msgstr ""
+
+msgid "DDEV executable"
+msgstr ""
+
+msgid "DDEV menu"
+msgstr ""
+
+msgid "DDEV menu could not start"
+msgstr ""
+
+msgid "DDEV projects"
+msgstr ""
+
+msgid "DDEV returned an invalid response"
+msgstr ""
+
+msgid "DDEV returned an unknown Xdebug status: {status}"
+msgstr ""
+
+msgid "Database"
+msgstr ""
+
+msgid "Disable Xdebug"
+msgstr ""
+
+msgid "Enable Xdebug"
+msgstr ""
+
+msgid "Enable or disable Xdebug."
+msgstr ""
+
+msgid "Loading DDEV projects…"
+msgstr ""
+
+msgid "Loading Xdebug…"
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "Menu to manage local DDEV projects"
+msgstr ""
+
+msgid "No DDEV projects found"
+msgstr ""
+
+msgid "No supported terminal application was found"
+msgstr ""
+
+msgid "Node.js"
+msgstr ""
+
+msgid "Open DDEV menu settings"
+msgstr ""
+
+msgid "Open Extensions"
+msgstr ""
+
+msgid "Open Mailpit"
+msgstr ""
+
+msgid "Open XHGui"
+msgstr ""
+
+msgid "Open XHGui when the service is running."
+msgstr ""
+
+msgid "Open in Files"
+msgstr ""
+
+msgid "Open in Terminal"
+msgstr ""
+
+msgid "Open project folder"
+msgstr ""
+
+msgid "Open site"
+msgstr ""
+
+msgid "Open the menu to load DDEV projects"
+msgstr ""
+
+msgid "Open the project Mailpit URL."
+msgstr ""
+
+msgid "Open the project URL in the default browser."
+msgstr ""
+
+msgid "Open the project root in a terminal."
+msgstr ""
+
+msgid "Open the project root in the file manager."
+msgstr ""
+
+msgid "PHP"
+msgstr ""
+
+msgid "Power off DDEV"
+msgstr ""
+
+msgid "Power off DDEV and stop all containers"
+msgstr ""
+
+msgid "Preferences"
+msgstr ""
+
+msgid "Project discovery"
+msgstr ""
+
+msgid "Project submenu"
+msgstr ""
+
+msgid "Projects are loaded from “ddev list --json-output”. Leave the executable blank to find “ddev” in PATH."
+msgstr ""
+
+msgid "Restart"
+msgstr ""
+
+msgid "Restart running projects."
+msgstr ""
+
+msgid "Running DDEV command…"
+msgstr ""
+
+msgid "Show the Xdebug action"
+msgstr ""
+
+msgid "Show the open Mailpit action"
+msgstr ""
+
+msgid "Show the open XHGui action"
+msgstr ""
+
+msgid "Show the open in Files action"
+msgstr ""
+
+msgid "Show the open in Terminal action"
+msgstr ""
+
+msgid "Show the open site action"
+msgstr ""
+
+msgid "Show the restart action"
+msgstr ""
+
+msgid "Show the start or stop action"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Start or stop"
+msgstr ""
+
+msgid "Start stopped projects or stop running projects."
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "Stop all DDEV projects"
+msgstr ""
+
+msgid "Stop all projects"
+msgstr ""
+
+msgid "The DDEV executable was not found. Locate the DDEV binary in this extension’s preferences, or install DDEV."
+msgstr ""
+
+msgid "The Extensions app is not installed."
+msgstr ""
+
+msgid "The configured DDEV executable “{executable}” was not found or is not executable. Locate the DDEV binary in this extension’s preferences, or install DDEV."
+msgstr ""
+
+msgid "URL"
+msgstr ""
+
+msgid "Unable to determine the Xdebug status for {project}"
+msgstr ""
+
+msgid "Unable to describe {project}: {error}"
+msgstr ""
+
+msgid "Unable to list projects: {error}"
+msgstr ""
+
+msgid "Unable to open Extensions"
+msgstr ""
+
+msgid "Unable to open {project} in a terminal: {error}"
+msgstr ""
+
+msgid "Unable to preload details for {project}: {error}"
+msgstr ""
+
+msgid "Unable to refresh DDEV projects: {error}"
+msgstr ""
+
+msgid "Unable to refresh details for {project}: {error}"
+msgstr ""
+
+msgid "Unable to refresh {project} after {action}: {error}"
+msgstr ""
+
+msgid "Unable to restart {project}: {error}"
+msgstr ""
+
+msgid "Unable to start {project}: {error}"
+msgstr ""
+
+msgid "Unable to stop {project}: {error}"
+msgstr ""
+
+msgid "Unable to toggle Xdebug for {project}: {error}"
+msgstr ""
+
+msgid "Unable to {action}: {error}"
+msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "Webserver"
+msgstr ""
+
+msgid "Xdebug"
+msgstr ""
+
+msgid "ddev exited with status {status}"
+msgstr ""
+
+msgid "ddev was not found in the GNOME Shell PATH"
+msgstr ""
+
+msgid "power off DDEV"
+msgstr ""
+
+msgid "running"
+msgstr ""
+
+msgid "stop all projects"
+msgstr ""
+
+msgid "stopped"
+msgstr ""
+
+msgid "stopping"
+msgstr ""
+
+msgid "unknown"
+msgstr ""
+
+msgid "{action} failed: {error}"
+msgstr ""

@@ -1,4 +1,5 @@
 import Gio from 'gi://Gio';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import type {
     DdevAction,
@@ -6,13 +7,14 @@ import type {
     DdevProjectDetails,
     JsonObject,
 } from '../types/DdevTypes.js';
+import {formatMessage} from '../utils/FormatMessage.js';
 
 export class DdevService {
     private constructor() {}
 
     static list(executable: string | null): Promise<DdevProject[]> {
         if (executable === null) {
-            return Promise.reject(new Error('ddev was not found in the GNOME Shell PATH'));
+            return Promise.reject(new Error(_('ddev was not found in the GNOME Shell PATH')));
         }
 
         let process: Gio.Subprocess;
@@ -60,12 +62,15 @@ export class DdevService {
         project: DdevProject,
     ): Promise<DdevProjectDetails> {
         if (executable === null) {
-            return Promise.reject(new Error('ddev was not found in the GNOME Shell PATH'));
+            return Promise.reject(new Error(_('ddev was not found in the GNOME Shell PATH')));
         }
 
         if (project.appRoot === '') {
             return Promise.reject(new Error(
-                `DDEV did not provide a project directory for ${project.name}`,
+                formatMessage(
+                    _('DDEV did not provide a project directory for {project}'),
+                    {project: project.name},
+                ),
             ));
         }
 
@@ -136,7 +141,10 @@ export class DdevService {
         if (status.includes('enabled'))
             return true;
 
-        throw new Error(`DDEV returned an unknown Xdebug status: ${output.trim()}`);
+        throw new Error(formatMessage(
+            _('DDEV returned an unknown Xdebug status: {status}'),
+            {status: output.trim()},
+        ));
     }
 
     private static runProjectCommand(
@@ -145,12 +153,15 @@ export class DdevService {
         args: string[],
     ): Promise<string> {
         if (executable === null) {
-            return Promise.reject(new Error('ddev was not found in the GNOME Shell PATH'));
+            return Promise.reject(new Error(_('ddev was not found in the GNOME Shell PATH')));
         }
 
         if (project.appRoot === '') {
             return Promise.reject(new Error(
-                `DDEV did not provide a project directory for ${project.name}`,
+                formatMessage(
+                    _('DDEV did not provide a project directory for {project}'),
+                    {project: project.name},
+                ),
             ));
         }
 
@@ -192,7 +203,7 @@ export class DdevService {
         args: string[],
     ): Promise<void> {
         if (executable === null) {
-            return Promise.reject(new Error('ddev was not found in the GNOME Shell PATH'));
+            return Promise.reject(new Error(_('ddev was not found in the GNOME Shell PATH')));
         }
 
         let process: Gio.Subprocess;
@@ -231,12 +242,12 @@ export class DdevService {
         const response: unknown = JSON.parse(stdout);
 
         if (!this.isJsonObject(response))
-            throw new Error('DDEV returned an invalid response');
+            throw new Error(_('DDEV returned an invalid response'));
 
         if (!Array.isArray(response.raw)) {
             const message = typeof response.msg === 'string'
                 ? response.msg
-                : 'DDEV did not return a project list';
+                : _('DDEV did not return a project list');
             throw new Error(message);
         }
 
@@ -275,7 +286,7 @@ export class DdevService {
             const message = this.isJsonObject(response)
                 && typeof response.msg === 'string'
                 ? response.msg
-                : 'DDEV did not return project details';
+                : _('DDEV did not return project details');
             throw new Error(message);
         }
 
@@ -328,7 +339,10 @@ export class DdevService {
             // Fall back to the process exit status when stdout is not DDEV JSON.
         }
 
-        return new Error(`ddev exited with status ${exitStatus}`);
+        return new Error(formatMessage(
+            _('ddev exited with status {status}'),
+            {status: exitStatus},
+        ));
     }
 
     private static isJsonObject(value: unknown): value is JsonObject {

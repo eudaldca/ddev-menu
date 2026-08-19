@@ -21,6 +21,25 @@ dbus-run-session -- gnome-shell --nested --wayland
 
 or log out and log in again.
 
+# Translations
+
+The translation template is [`po/ddev-menu.pot`](po/ddev-menu.pot). To add a
+language, initialize a PO file and translate its empty `msgstr` values:
+
+```shell
+msginit --input=po/ddev-menu.pot --locale=fr --output-file=po/fr.po
+make
+```
+
+Run `make pot` after changing user-facing strings, then merge the updated
+template into each existing translation:
+
+```shell
+msgmerge --update po/fr.po po/ddev-menu.pot
+```
+
+Translation catalogs are compiled and packaged automatically.
+
 # License
 
 This project is licensed under the Apache Licence 2.0. Read the licence file [here](LICENSE.md).
