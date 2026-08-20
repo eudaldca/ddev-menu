@@ -42,6 +42,30 @@ type ProjectMenuItemCallbacks = {
 
 type ProjectActionColor = 'destructive' | 'positive';
 
+const PROJECT_STATE_CLASSES = [
+    'ddev-project-state-running',
+    'ddev-project-state-paused',
+    'ddev-project-state-stopped',
+] as const;
+
+const PROJECT_STATE_PRESENTATION: Record<
+    string,
+    {iconName: string; styleClass: typeof PROJECT_STATE_CLASSES[number]}
+> = {
+    paused: {
+        iconName: 'media-playback-pause-symbolic',
+        styleClass: 'ddev-project-state-paused',
+    },
+    running: {
+        iconName: 'media-playback-start-symbolic',
+        styleClass: 'ddev-project-state-running',
+    },
+    stopped: {
+        iconName: 'media-playback-stop-symbolic',
+        styleClass: 'ddev-project-state-stopped',
+    },
+};
+
 class ProjectActionButton {
     readonly actor: St.Button;
     readonly label: St.Label;
@@ -281,25 +305,23 @@ export class ProjectMenuItem {
 
     setLifecycle(project: DdevProject, busy: boolean): void {
         const isRunning = project.status === 'running';
-        const iconName = isRunning
+        const actionIconName = isRunning
             ? 'media-playback-stop-symbolic'
             : 'media-playback-start-symbolic';
+        const statePresentation = PROJECT_STATE_PRESENTATION[project.status]
+            ?? PROJECT_STATE_PRESENTATION.stopped;
         const canRunAction = project.appRoot !== '' && !busy;
 
         this._statusLabel.text = this._statusDescription(project);
         if (this.actor.icon !== undefined) {
-            this.actor.icon.icon_name = isRunning
-                ? 'media-playback-start-symbolic'
-                : 'media-playback-stop-symbolic';
-            this.actor.icon.remove_style_class_name('ddev-project-state-running');
-            this.actor.icon.remove_style_class_name('ddev-project-state-stopped');
-            this.actor.icon.add_style_class_name(isRunning
-                ? 'ddev-project-state-running'
-                : 'ddev-project-state-stopped');
+            this.actor.icon.icon_name = statePresentation.iconName;
+            for (const styleClass of PROJECT_STATE_CLASSES)
+                this.actor.icon.remove_style_class_name(styleClass);
+            this.actor.icon.add_style_class_name(statePresentation.styleClass);
         }
 
         this._stateItem.setLabel(isRunning ? _('Stop') : _('Start'));
-        this._stateItem.setIcon(iconName);
+        this._stateItem.setIcon(actionIconName);
         this._stateItem.setColor(isRunning ? 'destructive' : 'positive');
         this._stateItem.setSensitive(canRunAction);
         this._restartItem.setLabel(_('Restart'));
@@ -362,6 +384,8 @@ export class ProjectMenuItem {
 
     private _statusDescription(project: DdevProject): string {
         switch (project.status) {
+        case 'paused':
+            return _('paused');
         case 'running':
             return _('running');
         case 'stopped':

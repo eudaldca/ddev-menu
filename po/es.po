@@ -286,6 +286,9 @@ msgstr "No se ha encontrado ddev en el PATH de GNOME Shell"
 msgid "power off DDEV"
 msgstr "apagar DDEV"
 
+msgid "paused"
+msgstr "pausado"
+
 msgid "running"
 msgstr "en ejecución"
 

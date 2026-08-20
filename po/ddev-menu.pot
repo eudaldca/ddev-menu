@@ -264,6 +264,9 @@ msgstr ""
 msgid "power off DDEV"
 msgstr ""
 
+msgid "paused"
+msgstr ""
+
 msgid "running"
 msgstr ""
 

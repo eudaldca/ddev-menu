@@ -1,4 +1,5 @@
 $text-color: #3d3d3d !default;
+$text-color-disabled: #949494 !default;
 $positive-color: #26a269;
 $destructive-color: #c01c28;
 
@@ -35,8 +36,12 @@ $destructive-color: #c01c28;
     color: #2ec27e;
 }
 
+.ddev-project-state-paused {
+    color: $text-color-disabled;
+}
+
 .ddev-project-state-stopped {
-    color: $text-color;
+    color: $text-color-disabled;
 }
 
 .ddev-project-name {
