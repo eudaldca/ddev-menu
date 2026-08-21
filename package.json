@@ -26,5 +26,8 @@
   "dependencies": {
     "@girs/gjs": "^4.0.4",
     "@girs/gnome-shell": "^50.0.3"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true
   }
 }
