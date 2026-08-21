@@ -274,3 +274,4 @@ fabric.properties
 dist/
 *.zip
 resources/css/*.css
+/Makefile.local

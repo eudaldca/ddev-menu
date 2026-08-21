@@ -53,3 +53,5 @@ install: $(NAME).zip
 
 clean:
 	@rm -rf dist node_modules $(NAME).zip
+
+-include Makefile.local
