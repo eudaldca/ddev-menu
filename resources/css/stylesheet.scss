@@ -101,6 +101,10 @@ $destructive-color: #c01c28;
     background-color: rgba(0, 0, 0, 0.24);
 }
 
+.ddev-project-action-button:insensitive {
+    background-color: rgba(0, 0, 0, 0.12);
+}
+
 .ddev-project-action-button-content {
     spacing: 0.25em;
 }

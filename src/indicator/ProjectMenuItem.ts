@@ -1,3 +1,4 @@
+import Atk from 'gi://Atk';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
@@ -70,14 +71,21 @@ const PROJECT_STATE_PRESENTATION: Record<
 };
 
 class ProjectActionButton {
-    readonly actor: St.Button;
+    readonly actor: St.Bin;
     readonly label: St.Label;
 
+    private readonly _button: St.Button;
     private _color: ProjectActionColor | null = null;
     private readonly _icon: St.Icon;
 
     constructor(label: string, iconName: string, callback: () => void) {
-        this.actor = new St.Button({
+        this.actor = new St.Bin({
+            accessible_role: Atk.Role.REDUNDANT_OBJECT,
+            reactive: true,
+            track_hover: true,
+            x_expand: true,
+        });
+        this._button = new St.Button({
             accessible_name: label,
             can_focus: true,
             style_class: 'ddev-project-action-button',
@@ -104,8 +112,9 @@ class ProjectActionButton {
         });
         content.add_child(this._icon);
         content.add_child(this.label);
-        this.actor.set_child(content);
-        this.actor.connect('clicked', callback);
+        this._button.set_child(content);
+        this._button.connect('clicked', callback);
+        this.actor.set_child(this._button);
     }
 
     get visible(): boolean {
@@ -121,7 +130,7 @@ class ProjectActionButton {
     }
 
     setColor(color: ProjectActionColor | null): void {
-        const widgets = [this.actor, this._icon, this.label];
+        const widgets = [this._button, this._icon, this.label];
         if (this._color !== null) {
             for (const widget of widgets)
                 widget.remove_style_class_name(`ddev-project-action-${this._color}`);
@@ -136,17 +145,23 @@ class ProjectActionButton {
 
     setLabel(label: string): void {
         this.label.text = label;
-        this.actor.accessible_name = label;
+        this._button.accessible_name = label;
     }
 
     setSensitive(sensitive: boolean): void {
-        this.actor.reactive = sensitive;
-        this.actor.can_focus = sensitive;
-        this.actor.opacity = sensitive ? 255 : 128;
-        if (sensitive)
-            this.actor.remove_style_pseudo_class('insensitive');
-        else
-            this.actor.add_style_pseudo_class('insensitive');
+        if (!sensitive && this._button.has_key_focus())
+            this._button.get_stage()?.set_key_focus(null);
+
+        this._button.reactive = sensitive;
+        this._button.can_focus = sensitive;
+        this._button.opacity = sensitive ? 255 : 128;
+        if (sensitive) {
+            this._button.remove_style_pseudo_class('insensitive');
+            this._button.set_hover(this.actor.hover);
+        } else {
+            this._button.set_hover(false);
+            this._button.add_style_pseudo_class('insensitive');
+        }
     }
 }
 
