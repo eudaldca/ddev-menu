@@ -11,6 +11,7 @@ const SUBMENU_ANIMATION_TIME = 250;
 type PopupBackgroundColors = {
     background: string;
     dimmedBackground: string;
+    expandedTitleBackground: string;
 };
 
 type WidgetInteractionState = {
@@ -107,11 +108,6 @@ export class ProjectSubmenuPresentation {
 
     private _styleExpandedProject(expandedItem: PopupMenu.PopupSubMenuMenuItem): void {
         const colors = this._getPopupBackgroundColors();
-        const itemBackgroundColor = expandedItem
-            .get_theme_node()
-            .get_background_color()
-            .to_string();
-        const itemCssColor = this._hexColorToCssRgba(itemBackgroundColor);
         const scaleFactor = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const itemThemeNode = expandedItem.get_theme_node();
         const menuThemeNode = expandedItem.menu.actor.get_theme_node();
@@ -131,9 +127,7 @@ export class ProjectSubmenuPresentation {
         );
         this._setTemporaryStyle(
             expandedItem,
-            `background-color: ${itemBackgroundColor.endsWith('00')
-                ? colors.background
-                : (itemCssColor ?? colors.background)}; `
+            `background-color: ${colors.expandedTitleBackground}; `
                 + `border-radius: ${topLeftRadius}px ${topRightRadius}px 0 0;`,
         );
         this._setTemporaryStyle(
@@ -304,6 +298,7 @@ export class ProjectSubmenuPresentation {
             return {
                 background: '#fafafa',
                 dimmedBackground: '#555555',
+                expandedTitleBackground: '#c8c8c8',
             };
         }
 
@@ -311,21 +306,13 @@ export class ProjectSubmenuPresentation {
         const alpha = Number.parseInt(colorMatch[4], 16) / 255;
         const dimmedChannels = channels
             .map(channel => Math.round(channel * (1 + DIM_BRIGHTNESS)));
+        const expandedTitleChannels = channels
+            .map(channel => Math.round(channel * 0.8));
         return {
             background: `rgba(${channels.join(', ')}, ${alpha})`,
             dimmedBackground: `rgba(${dimmedChannels.join(', ')}, ${alpha})`,
+            expandedTitleBackground: `rgba(${expandedTitleChannels.join(', ')}, ${alpha})`,
         };
-    }
-
-    private _hexColorToCssRgba(color: string): string | null {
-        const colorMatch = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i
-            .exec(color);
-        if (colorMatch === null)
-            return null;
-
-        const channels = colorMatch.slice(1, 4).map(channel => Number.parseInt(channel, 16));
-        const alpha = Number.parseInt(colorMatch[4], 16) / 255;
-        return `rgba(${channels.join(', ')}, ${alpha})`;
     }
 
     private _onPopupCapturedEvent(event: Clutter.Event): boolean {

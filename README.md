@@ -13,13 +13,21 @@ Build the Typescript and install the extension:
 make install
 ```
 
-Run a nested shell for faster testing:
+Run a separate Wayland Shell session for faster testing. GNOME Shell 46–48
+use nested mode:
 
 ```shell
 dbus-run-session -- gnome-shell --nested --wayland
 ```
 
-or log out and log in again.
+GNOME Shell 49 and newer use devkit mode:
+
+```shell
+dbus-run-session -- gnome-shell --devkit --wayland
+```
+
+The `make dev` target detects the installed Shell version and selects the
+appropriate mode automatically. Alternatively, log out and log in again.
 
 # Translations
 

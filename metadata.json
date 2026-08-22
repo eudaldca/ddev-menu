@@ -5,6 +5,10 @@
   "uuid": "ddevmenu@eudald.me",
   "settings-schema": "org.gnome.shell.extensions.ddevmenu",
   "shell-version": [
-    "46"
+    "46",
+    "47",
+    "48",
+    "49",
+    "50"
   ]
 }

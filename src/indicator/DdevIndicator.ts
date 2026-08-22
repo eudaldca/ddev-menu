@@ -98,10 +98,10 @@ export class DdevIndicator extends PanelMenu.Button {
                     this._showProjects(this._projects);
                 }
 
-                void this.refresh();
+                this._queueRefresh();
             }
         });
-        void this.refresh();
+        this._queueRefresh();
     }
 
     async refresh(): Promise<void> {
@@ -112,15 +112,9 @@ export class DdevIndicator extends PanelMenu.Button {
         if (this._projects === null)
             this._showMessage(_('Loading DDEV projects…'));
 
+        let projects: DdevProject[];
         try {
-            const projects = await DdevService.list(this._ddevExecutable());
-            if (this._destroyed || requestId !== this._requestId)
-                return;
-
-            this._projects = projects;
-            if (this._popupMenu.isOpen)
-                this._preloadProjectDetails(projects);
-            this._showProjects(projects);
+            projects = await DdevService.list(this._ddevExecutable());
         } catch (error) {
             if (this._destroyed || requestId !== this._requestId)
                 return;
@@ -137,7 +131,16 @@ export class DdevIndicator extends PanelMenu.Button {
                     {error: ErrorUtils.message(error)},
                 ));
             }
+            return;
         }
+
+        if (this._destroyed || requestId !== this._requestId)
+            return;
+
+        this._projects = projects;
+        if (this._popupMenu.isOpen)
+            this._preloadProjectDetails(projects);
+        this._showProjects(projects);
     }
 
     override destroy(): void {
@@ -168,7 +171,7 @@ export class DdevIndicator extends PanelMenu.Button {
             this._projects = null;
             this._detailsStore?.clear();
             this._showMessage(_('Loading DDEV projects…'));
-            void this.refresh();
+            this._queueRefresh();
             return;
         }
 
@@ -242,7 +245,14 @@ export class DdevIndicator extends PanelMenu.Button {
         this._globalActionRunning = false;
         this._projects = null;
         this._detailsStore?.clear();
-        await this.refresh();
+        this._queueRefresh();
+    }
+
+    private _queueRefresh(): void {
+        void this.refresh().catch(error => {
+            if (!this._destroyed)
+                console.error('Unable to render DDEV projects', error);
+        });
     }
 
     private _showMessage(message: string): void {

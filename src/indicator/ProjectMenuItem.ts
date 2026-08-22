@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
+import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
@@ -48,6 +49,8 @@ const PROJECT_STATE_CLASSES = [
     'ddev-project-state-stopped',
 ] as const;
 
+const SHELL_MAJOR_VERSION = Number.parseInt(Config.PACKAGE_VERSION, 10);
+
 const PROJECT_STATE_PRESENTATION: Record<
     string,
     {iconName: string; styleClass: typeof PROJECT_STATE_CLASSES[number]}
@@ -80,9 +83,12 @@ class ProjectActionButton {
             style_class: 'ddev-project-action-button',
             x_expand: true,
         });
+        const layoutDirection = SHELL_MAJOR_VERSION >= 48
+            ? {orientation: Clutter.Orientation.VERTICAL}
+            : {vertical: true};
         const content = new St.BoxLayout({
+            ...layoutDirection,
             style_class: 'ddev-project-action-button-content',
-            vertical: true,
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
         });
