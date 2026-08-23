@@ -11,6 +11,16 @@
       <summary>Show sponsorship button</summary>
       <description>Show the DDEV sponsorship link and appreciation message.</description>
     </key>
+    <key name="show-stop-all" type="b">
+      <default>true</default>
+      <summary>Show the stop all projects button</summary>
+      <description>Show the button that stops all DDEV projects.</description>
+    </key>
+    <key name="show-poweroff" type="b">
+      <default>true</default>
+      <summary>Show the power off DDEV button</summary>
+      <description>Show the button that powers off DDEV and stops all containers.</description>
+    </key>
     <key name="motd-mode" type="s">
       <default>'banner'</default>
       <summary>MOTD</summary>

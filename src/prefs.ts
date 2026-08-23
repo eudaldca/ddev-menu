@@ -34,6 +34,18 @@ export default class DdevMenuPreferences extends ExtensionPreferences {
         });
         page.add(headerGroup);
 
+        for (const [key, title, subtitle] of [
+            ['show-stop-all', _('Stop all projects'), _('Stop all DDEV projects')],
+            ['show-poweroff', _('Power off DDEV'), _('Power off DDEV and stop all containers')],
+        ] as const) {
+            const row = new Adw.SwitchRow({
+                title,
+                subtitle,
+            });
+            settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+            headerGroup.add(row);
+        }
+
         const sponsorshipRow = new Adw.SwitchRow({
             title: _('Show sponsorship button'),
             subtitle: _('Show the DDEV sponsorship link and appreciation message.'),

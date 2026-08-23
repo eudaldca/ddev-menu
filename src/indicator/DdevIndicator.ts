@@ -92,7 +92,11 @@ export class DdevIndicator extends PanelMenu.Button {
                 this._popupMenu.close();
                 this._openUri(_('Open DDEV sponsor page'), DDEV_SPONSOR_URL);
             },
-        }, DEFAULT_APPRECIATION_MESSAGE, this._showAction('show-sponsorship'));
+        }, DEFAULT_APPRECIATION_MESSAGE, {
+            poweroff: this._showAction('show-poweroff'),
+            sponsorship: this._showAction('show-sponsorship'),
+            stopAll: this._showAction('show-stop-all'),
+        });
         this._motdPresentation = new MotdPresentation();
         this._detailsStore = new ProjectDetailsStore(() => this._ddevExecutable());
         this._projectActions = new ProjectActionController(this._detailsStore, {
@@ -206,6 +210,16 @@ export class DdevIndicator extends PanelMenu.Button {
     }
 
     private _onSettingChanged(key: string): void {
+        if (key === 'show-stop-all') {
+            this._headerPresentation?.setStopAllVisible(this._showAction(key));
+            return;
+        }
+
+        if (key === 'show-poweroff') {
+            this._headerPresentation?.setPoweroffVisible(this._showAction(key));
+            return;
+        }
+
         if (key === 'show-sponsorship') {
             this.setSponsorshipVisible(this._showAction(key));
             return;

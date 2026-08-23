@@ -11,6 +11,12 @@ const TOOLTIP_DELAY_MS = 500;
 
 export type DdevMenuHeaderAction = 'stop' | 'poweroff';
 
+export type DdevMenuHeaderVisibility = {
+    poweroff: boolean;
+    sponsorship: boolean;
+    stopAll: boolean;
+};
+
 type DdevMenuHeaderCallbacks = {
     onGlobalAction: (action: DdevMenuHeaderAction) => void;
     onOpenPreferences: () => void;
@@ -18,12 +24,14 @@ type DdevMenuHeaderCallbacks = {
 };
 
 export class DdevMenuHeaderPresentation {
+    private _poweroffButton: St.Button | null = null;
     private _sponsorButton: St.Button | null = null;
+    private _stopAllButton: St.Button | null = null;
 
     constructor(
         private readonly _callbacks: DdevMenuHeaderCallbacks,
         private _appreciationMessage: string,
-        private _sponsorshipVisible: boolean,
+        private _visibility: DdevMenuHeaderVisibility,
     ) {}
 
     setAppreciationMessage(message: string): void {
@@ -31,9 +39,21 @@ export class DdevMenuHeaderPresentation {
     }
 
     setSponsorshipVisible(visible: boolean): void {
-        this._sponsorshipVisible = visible;
+        this._visibility.sponsorship = visible;
         if (this._sponsorButton !== null)
             this._sponsorButton.visible = visible;
+    }
+
+    setStopAllVisible(visible: boolean): void {
+        this._visibility.stopAll = visible;
+        if (this._stopAllButton !== null)
+            this._stopAllButton.visible = visible;
+    }
+
+    setPoweroffVisible(visible: boolean): void {
+        this._visibility.poweroff = visible;
+        if (this._poweroffButton !== null)
+            this._poweroffButton.visible = visible;
     }
 
     create(globalActionsEnabled: boolean): PopupMenu.PopupMenuItem {
@@ -48,31 +68,39 @@ export class DdevMenuHeaderPresentation {
         const leftActions = new St.BoxLayout({
             y_align: Clutter.ActorAlign.CENTER,
         });
-        leftActions.add_child(this._createButton(
+        const stopAllButton = this._createButton(
             'media-playback-stop-symbolic',
             _('Stop all projects'),
             _('Stop all DDEV projects'),
             () => this._callbacks.onGlobalAction('stop'),
             globalActionsEnabled,
-        ));
-        leftActions.add_child(this._createButton(
+        );
+        stopAllButton.visible = this._visibility.stopAll;
+        stopAllButton.connect('destroy', () => {
+            if (this._stopAllButton === stopAllButton)
+                this._stopAllButton = null;
+        });
+        this._stopAllButton = stopAllButton;
+        leftActions.add_child(stopAllButton);
+
+        const poweroffButton = this._createButton(
             'system-shutdown-symbolic',
             _('Power off DDEV'),
             _('Power off DDEV and stop all containers'),
             () => this._callbacks.onGlobalAction('poweroff'),
             globalActionsEnabled,
-        ));
-
-        const rightActions = new St.Widget({
-            layout_manager: new Clutter.BinLayout(),
-            y_align: Clutter.ActorAlign.CENTER,
+        );
+        poweroffButton.visible = this._visibility.poweroff;
+        poweroffButton.connect('destroy', () => {
+            if (this._poweroffButton === poweroffButton)
+                this._poweroffButton = null;
         });
-        rightActions.add_constraint(new Clutter.BindConstraint({
-            coordinate: Clutter.BindCoordinate.WIDTH,
-            source: leftActions,
-        }));
+        this._poweroffButton = poweroffButton;
+        leftActions.add_child(poweroffButton);
+
         const rightActionButtons = new St.BoxLayout({
             x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.CENTER,
         });
         const sponsorButton = this._createButton(
             'emblem-favorite-symbolic',
@@ -80,7 +108,7 @@ export class DdevMenuHeaderPresentation {
             () => this._appreciationMessage,
             () => this._callbacks.onOpenSponsor(),
         );
-        sponsorButton.visible = this._sponsorshipVisible;
+        sponsorButton.visible = this._visibility.sponsorship;
         sponsorButton.connect('destroy', () => {
             if (this._sponsorButton === sponsorButton)
                 this._sponsorButton = null;
@@ -93,10 +121,8 @@ export class DdevMenuHeaderPresentation {
             _('Open DDEV menu settings'),
             () => this._callbacks.onOpenPreferences(),
         ));
-        rightActions.add_child(rightActionButtons);
-
         header.insert_child_at_index(leftActions, 0);
-        header.add_child(rightActions);
+        header.add_child(rightActionButtons);
 
         return header;
     }
