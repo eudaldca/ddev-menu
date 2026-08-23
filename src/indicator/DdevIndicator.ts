@@ -305,6 +305,9 @@ export class DdevIndicator extends PanelMenu.Button {
             this._showMessage(_('Running DDEV command…'));
         } else {
             for (const project of this._projects) {
+                if (project.status !== 'running')
+                    continue;
+
                 project.status = 'stopping';
                 project.statusDescription = 'stopping';
             }
