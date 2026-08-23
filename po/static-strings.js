@@ -2,7 +2,7 @@
 // xgettext cannot read directly. It is not included in the extension.
 const metadata = [
     _('DDEV menu'),
-    _('Menu to manage local DDEV projects'),
+    _('Menu to manage local DDEV projects. Retrieves DDEV tip and sponsorship data over the network when local cache data is unavailable.'),
 ];
 
 const schema = [

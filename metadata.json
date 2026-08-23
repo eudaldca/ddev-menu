@@ -1,6 +1,6 @@
 {
   "name": "DDEV menu",
-  "description": "Menu to manage local DDEV projects",
+  "description": "Menu to manage local DDEV projects. Retrieves DDEV tip and sponsorship data over the network when local cache data is unavailable.",
   "gettext-domain": "ddev-menu",
   "uuid": "ddevmenu@eudald.me",
   "settings-schema": "org.gnome.shell.extensions.ddevmenu",

@@ -41,7 +41,12 @@ export abstract class MessageService {
 
         try {
             return await this._loadMessage(
-                ['utility', 'remote-data', `--type=${this.remoteDataType}`],
+                [
+                    'utility',
+                    'remote-data',
+                    `--type=${this.remoteDataType}`,
+                    '--update-storage=false',
+                ],
                 cancellable,
             );
         } catch {

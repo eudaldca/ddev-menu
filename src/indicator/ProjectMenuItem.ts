@@ -480,6 +480,7 @@ export class ProjectMenuItem {
             _('Node.js'),
             details?.nodejsVersion ?? project.nodejsVersion ?? _('Loading…'),
         );
+        nodejsVersion.item.add_style_class_name('ddev-project-info-row-last');
 
         for (const {item} of [
             primaryUrl,

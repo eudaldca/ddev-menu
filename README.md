@@ -5,6 +5,10 @@ for [DDEV](https://ddev.com/). This project is **not** affiliated with the DDEV 
 
 Project under heavy development, do not use yet.
 
+When MOTD or sponsorship display is enabled, the extension reads DDEV's local
+cache first. If the data is unavailable, it asks DDEV to retrieve the
+corresponding data over the network without updating that cache.
+
 # Local development
 
 Build the Typescript and install the extension:

@@ -174,7 +174,6 @@ export class DdevIndicator extends PanelMenu.Button {
                     {error: ErrorUtils.message(error)},
                 ));
             } else {
-                this._showProjects(this._projects);
                 console.warn(formatMessage(
                     _('Unable to refresh DDEV projects: {error}'),
                     {error: ErrorUtils.message(error)},
@@ -184,6 +183,9 @@ export class DdevIndicator extends PanelMenu.Button {
         }
 
         if (this._destroyed || requestId !== this._requestId)
+            return;
+
+        if (this._projects !== null && this._projectsEqual(this._projects, projects))
             return;
 
         this._projects = projects;
@@ -386,6 +388,19 @@ export class DdevIndicator extends PanelMenu.Button {
                 this._popupMenu.addMenuItem(this._createProjectItem(project));
         }
 
+    }
+
+    private _projectsEqual(left: DdevProject[], right: DdevProject[]): boolean {
+        return left.length === right.length && left.every((project, index) => {
+            const candidate = right[index];
+            return project.appRoot === candidate.appRoot
+                && project.mailpitUrl === candidate.mailpitUrl
+                && project.name === candidate.name
+                && project.nodejsVersion === candidate.nodejsVersion
+                && project.primaryUrl === candidate.primaryUrl
+                && project.status === candidate.status
+                && project.statusDescription === candidate.statusDescription;
+        });
     }
 
     private _createProjectItem(project: DdevProject): PopupMenu.PopupSubMenuMenuItem {

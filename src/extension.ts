@@ -20,6 +20,7 @@ import {DdevExecutable} from './utils/DdevExecutable.js';
 
 export default class DdevMenuExtension extends Extension {
     private _contextCancellable: Gio.Cancellable | undefined;
+    private _contextFailureLogged = false;
     private _contextRetryTimerId = 0;
     private _ddev: DdevService | undefined;
     private _ddevConfigDirectory: string | undefined;
@@ -29,6 +30,7 @@ export default class DdevMenuExtension extends Extension {
     private _settings: Gio.Settings | undefined;
     private _settingsChangedId = 0;
     private _sponsorship: SponsorshipController | undefined;
+    private _startupErrorMessage: string | undefined;
     private _startupErrorSource: MessageTray.Source | undefined;
 
     enable(): void {
@@ -80,6 +82,7 @@ export default class DdevMenuExtension extends Extension {
         this._contextCancellable?.cancel();
         this._contextCancellable = undefined;
         this._clearContextRetryTimer();
+        this._contextFailureLogged = false;
         this._ddevConfigDirectory = undefined;
         this._motd?.destroy();
         this._motd = undefined;
@@ -95,12 +98,15 @@ export default class DdevMenuExtension extends Extension {
     }
 
     private _onSettingChanged(key: string): void {
-        if (key === 'ddev-binary')
+        if (key === 'ddev-binary') {
+            this._contextFailureLogged = false;
+            this._clearStartupError();
             this._loadDdevContext();
-        else if (key === 'show-sponsorship')
+        } else if (key === 'show-sponsorship') {
             this._sponsorship?.sync();
-        else if (key === 'motd-mode')
+        } else if (key === 'motd-mode') {
             this._motd?.sync();
+        }
     }
 
     private _loadDdevContext(): void {
@@ -118,6 +124,7 @@ export default class DdevMenuExtension extends Extension {
 
         if (DdevExecutable.find(settings) === null) {
             this._notifyStartupError(DdevExecutable.missingMessage(settings));
+            this._scheduleContextRetry();
             return;
         }
 
@@ -130,6 +137,7 @@ export default class DdevMenuExtension extends Extension {
                     return;
 
                 this._contextCancellable = undefined;
+                this._contextFailureLogged = false;
                 this._ddevConfigDirectory = configDirectory;
                 this._sponsorship?.sync();
                 this._motd?.sync();
@@ -139,7 +147,10 @@ export default class DdevMenuExtension extends Extension {
                     return;
 
                 this._contextCancellable = undefined;
-                console.warn('Unable to determine the DDEV config directory', error);
+                if (!this._contextFailureLogged) {
+                    console.warn('Unable to determine the DDEV config directory', error);
+                    this._contextFailureLogged = true;
+                }
                 this._scheduleContextRetry();
             });
     }
@@ -166,7 +177,11 @@ export default class DdevMenuExtension extends Extension {
     }
 
     private _notifyStartupError(message: string): void {
+        if (this._startupErrorMessage === message)
+            return;
+
         this._clearStartupError();
+        this._startupErrorMessage = message;
         const source = new MessageTray.Source({
             title: _('DDEV menu'),
             iconName: 'dialog-error-symbolic',
@@ -190,6 +205,7 @@ export default class DdevMenuExtension extends Extension {
 
     private _clearStartupError(): void {
         const source = this._startupErrorSource;
+        this._startupErrorMessage = undefined;
         if (source === undefined)
             return;
 

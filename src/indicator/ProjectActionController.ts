@@ -1,4 +1,5 @@
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -10,7 +11,6 @@ import type {
     DdevProject,
     DdevProjectDetails,
 } from '../types/DdevTypes.js';
-import {AsyncUtils} from '../utils/AsyncUtils.js';
 import {ErrorUtils} from '../utils/ErrorUtils.js';
 import {formatMessage} from '../utils/FormatMessage.js';
 import {ProjectMenuItem} from './ProjectMenuItem.js';
@@ -24,6 +24,7 @@ type ProjectActionControllerCallbacks = {
 export class ProjectActionController {
     private readonly _cancellable = new Gio.Cancellable();
     private _destroyed = false;
+    private _idleWaiters = new Map<number, (proceed: boolean) => void>();
     private _lifecycleActions = new Map<string, DdevAction>();
     private _xdebugToggles = new Set<string>();
 
@@ -36,6 +37,11 @@ export class ProjectActionController {
     destroy(): void {
         this._destroyed = true;
         this._cancellable.cancel();
+        for (const [sourceId, resolve] of this._idleWaiters) {
+            GLib.Source.remove(sourceId);
+            resolve(false);
+        }
+        this._idleWaiters.clear();
         this._lifecycleActions.clear();
         this._xdebugToggles.clear();
     }
@@ -65,8 +71,7 @@ export class ProjectActionController {
         if (this._isCurrentMenu(menuGeneration))
             view.setXdebugPending();
 
-        await AsyncUtils.nextIdle();
-        if (this._destroyed) {
+        if (!await this._nextIdle()) {
             this._lifecycleActions.delete(key);
             return;
         }
@@ -157,8 +162,7 @@ export class ProjectActionController {
             view.setXdebugPending();
 
         try {
-            await AsyncUtils.nextIdle();
-            if (this._destroyed)
+            if (!await this._nextIdle())
                 return;
 
             if (this._detailsStore.hasPendingRequest(project)) {
@@ -189,28 +193,7 @@ export class ProjectActionController {
                 view.setXdebugPending();
 
             try {
-                await this._ddev.setXdebug(
-                    project,
-                    enable,
-                    this._cancellable,
-                );
-                if (this._destroyed)
-                    return;
-
-                const optimisticDetails = {
-                    ...currentDetails,
-                    xdebugEnabled: enable,
-                };
-                this._detailsStore.set(project, optimisticDetails);
-
-                if (this._isCurrentMenu(menuGeneration)) {
-                    view.setXdebug(project, enable);
-                    view.setXdebugPending();
-                }
-
-                const refreshedDetails = await this._detailsStore.request(project);
-                if (this._isCurrentMenu(menuGeneration))
-                    view.setXdebug(project, refreshedDetails.xdebugEnabled);
+                await this._ddev.setXdebug(project, enable, this._cancellable);
             } catch (error) {
                 if (this._destroyed)
                     return;
@@ -222,6 +205,36 @@ export class ProjectActionController {
                     {project: project.name, error: ErrorUtils.message(error)},
                 );
                 Main.notifyError(_('DDEV menu'), message);
+                return;
+            }
+
+            if (this._destroyed)
+                return;
+
+            const optimisticDetails = {
+                ...currentDetails,
+                xdebugEnabled: enable,
+            };
+            this._detailsStore.set(project, optimisticDetails);
+            if (this._isCurrentMenu(menuGeneration)) {
+                view.setXdebug(project, enable);
+                view.setXdebugPending();
+            }
+
+            try {
+                const refreshedDetails = await this._detailsStore.request(project);
+                if (this._isCurrentMenu(menuGeneration))
+                    view.setXdebug(project, refreshedDetails.xdebugEnabled);
+            } catch (error) {
+                if (this._destroyed)
+                    return;
+
+                if (this._isCurrentMenu(menuGeneration))
+                    view.setXdebug(project, enable);
+                console.warn(formatMessage(
+                    _('Xdebug was changed for {project}, but its status could not be refreshed: {error}'),
+                    {project: project.name, error: ErrorUtils.message(error)},
+                ));
             }
         } finally {
             this._xdebugToggles.delete(key);
@@ -231,6 +244,17 @@ export class ProjectActionController {
     private _isCurrentMenu(menuGeneration: number): boolean {
         return !this._destroyed
             && menuGeneration === this._callbacks.getMenuGeneration();
+    }
+
+    private _nextIdle(): Promise<boolean> {
+        return new Promise(resolve => {
+            const sourceId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                this._idleWaiters.delete(sourceId);
+                resolve(true);
+                return GLib.SOURCE_REMOVE;
+            });
+            this._idleWaiters.set(sourceId, resolve);
+        });
     }
 
     private async _refreshProject(

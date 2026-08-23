@@ -10,14 +10,26 @@ type DdevCommandOptions = {
     cwd?: string;
 };
 
+type ActiveCommand = {
+    lifecycleCancellationId: number;
+    operationCancellable: Gio.Cancellable | undefined;
+    operationCancellationId: number;
+    process: Gio.Subprocess;
+    timedOut: boolean;
+    timeoutId: number;
+};
+
 export class DdevCommandRunner {
     private static readonly COMMAND_TIMEOUT_SECONDS = 5 * 60;
+    private readonly _activeCommands = new Set<ActiveCommand>();
     private readonly _cancellable = new Gio.Cancellable();
 
     constructor(private readonly _getExecutable: () => string | null) {}
 
     destroy(): void {
         this._cancellable.cancel();
+        for (const command of this._activeCommands)
+            this._releaseCommand(command);
     }
 
     run(args: string[], options: DdevCommandOptions = {}): Promise<string> {
@@ -47,19 +59,27 @@ export class DdevCommandRunner {
         }
 
         return new Promise((resolve, reject) => {
-            let timedOut = false;
-            const lifecycleCancellationId = this._cancellable.connect(
+            const command: ActiveCommand = {
+                lifecycleCancellationId: 0,
+                operationCancellable: options.cancellable,
+                operationCancellationId: 0,
+                process,
+                timedOut: false,
+                timeoutId: 0,
+            };
+            this._activeCommands.add(command);
+            command.lifecycleCancellationId = this._cancellable.connect(
                 () => process.force_exit(),
             );
-            const operationCancellationId = options.cancellable?.connect(
+            command.operationCancellationId = options.cancellable?.connect(
                 () => process.force_exit(),
             ) ?? 0;
-            let timeoutId = GLib.timeout_add_seconds(
+            command.timeoutId = GLib.timeout_add_seconds(
                 GLib.PRIORITY_DEFAULT,
                 DdevCommandRunner.COMMAND_TIMEOUT_SECONDS,
                 () => {
-                    timeoutId = 0;
-                    timedOut = true;
+                    command.timeoutId = 0;
+                    command.timedOut = true;
                     process.force_exit();
                     return GLib.SOURCE_REMOVE;
                 },
@@ -69,18 +89,12 @@ export class DdevCommandRunner {
                 null,
                 this._cancellable,
                 (_source, result) => {
-                    this._cancellable.disconnect(lifecycleCancellationId);
-                    if (operationCancellationId !== 0)
-                        options.cancellable?.disconnect(operationCancellationId);
-                    if (timeoutId !== 0) {
-                        GLib.Source.remove(timeoutId);
-                        timeoutId = 0;
-                    }
+                    this._releaseCommand(command);
 
                     try {
                         const [, stdout, stderr] =
                             process.communicate_utf8_finish(result);
-                        if (timedOut) {
+                        if (command.timedOut) {
                             reject(new Error(_('DDEV command timed out')));
                         } else if (this._cancellable.is_cancelled()
                             || options.cancellable?.is_cancelled()) {
@@ -95,13 +109,29 @@ export class DdevCommandRunner {
                             resolve(stdout ?? '');
                         }
                     } catch (error) {
-                        reject(timedOut
+                        reject(command.timedOut
                             ? new Error(_('DDEV command timed out'))
                             : error);
                     }
                 },
             );
         });
+    }
+
+    private _releaseCommand(command: ActiveCommand): void {
+        this._activeCommands.delete(command);
+        if (command.lifecycleCancellationId !== 0) {
+            this._cancellable.disconnect(command.lifecycleCancellationId);
+            command.lifecycleCancellationId = 0;
+        }
+        if (command.operationCancellationId !== 0) {
+            command.operationCancellable?.disconnect(command.operationCancellationId);
+            command.operationCancellationId = 0;
+        }
+        if (command.timeoutId !== 0) {
+            GLib.Source.remove(command.timeoutId);
+            command.timeoutId = 0;
+        }
     }
 
     private _commandError(
