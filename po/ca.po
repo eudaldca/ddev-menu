@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DDEV menu 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/eudaldca/ddev-menu/issues\n"
-"POT-Creation-Date: 2026-08-23 16:21+0200\n"
+"POT-Creation-Date: 2026-08-23 17:55+0200\n"
 "PO-Revision-Date: 2026-08-20 19:23+0200\n"
 "Last-Translator: Eudald <me@eudald.me>\n"
 "Language-Team: Catalan <me@eudald.me>\n"
@@ -52,15 +52,19 @@ msgstr "Tria quines accions es mostren per a cada projecte."
 msgid "Color"
 msgstr "Color"
 
-#: src/services/DdevService.ts:127 src/services/DdevService.ts:218
+#: src/services/DdevService.ts:275
+msgid "DDEV command timed out"
+msgstr "El comandament de DDEV ha exhaurit el temps d'espera"
+
+#: src/services/DdevService.ts:120 src/services/DdevService.ts:207
 msgid "DDEV did not provide a project directory for {project}"
 msgstr "DDEV no ha proporcionat cap directori per al projecte {project}"
 
-#: src/services/DdevService.ts:306
+#: src/services/DdevService.ts:288
 msgid "DDEV did not return a project list"
 msgstr "DDEV no ha retornat la llista de projectes"
 
-#: src/services/DdevService.ts:345
+#: src/services/DdevService.ts:327
 msgid "DDEV did not return project details"
 msgstr "DDEV no ha retornat els detalls del projecte"
 
@@ -68,30 +72,30 @@ msgstr "DDEV no ha retornat els detalls del projecte"
 msgid "DDEV executable"
 msgstr "Executable de DDEV"
 
-#: po/static-strings.js:4 src/extension.ts:381 src/prefs.ts:12
-#: src/indicator/DdevIndicator.ts:338 src/indicator/DdevIndicator.ts:517
-#: src/indicator/DdevIndicator.ts:543
+#: po/static-strings.js:4 src/extension.ts:373 src/prefs.ts:12
+#: src/indicator/DdevIndicator.ts:333 src/indicator/DdevIndicator.ts:512
+#: src/indicator/DdevIndicator.ts:538
 #: src/indicator/MotdNotificationPresentation.ts:28
-#: src/indicator/ProjectActionController.ts:93
-#: src/indicator/ProjectActionController.ts:162
-#: src/indicator/ProjectActionController.ts:197
+#: src/indicator/ProjectActionController.ts:102
+#: src/indicator/ProjectActionController.ts:171
+#: src/indicator/ProjectActionController.ts:211
 msgid "DDEV menu"
 msgstr "Menú DDEV"
 
-#: src/extension.ts:388
-msgid "DDEV menu could not start"
-msgstr "No s'ha pogut iniciar el menú DDEV"
+#: src/extension.ts:385
+msgid "DDEV menu needs setup"
+msgstr "El menú DDEV necessita configuració"
 
-#: src/indicator/DdevIndicator.ts:61
+#: src/indicator/DdevIndicator.ts:60
 #: src/indicator/DdevMenuHeaderPresentation.ts:60
 msgid "DDEV projects"
 msgstr "Projectes DDEV"
 
-#: src/services/DdevService.ts:301
+#: src/services/DdevService.ts:283
 msgid "DDEV returned an invalid response"
 msgstr "DDEV ha retornat una resposta no vàlida"
 
-#: src/services/DdevService.ts:201
+#: src/services/DdevService.ts:189
 msgid "DDEV returned an unknown Xdebug status: {status}"
 msgstr "DDEV ha retornat un estat desconegut d'Xdebug: {status}"
 
@@ -115,7 +119,7 @@ msgstr "Activar o desactivar Xdebug."
 msgid "Last MOTD display time"
 msgstr "Hora de l'última visualització del MOTD"
 
-#: src/indicator/DdevIndicator.ts:159 src/indicator/DdevIndicator.ts:247
+#: src/indicator/DdevIndicator.ts:160 src/indicator/DdevIndicator.ts:248
 msgid "Loading DDEV projects…"
 msgstr "Carregant projectes DDEV…"
 
@@ -145,7 +149,7 @@ msgstr "Menú per gestionar projectes locals de DDEV"
 msgid "Monochrome"
 msgstr "Monocroma"
 
-#: src/indicator/DdevIndicator.ts:384
+#: src/indicator/DdevIndicator.ts:379
 msgid "No DDEV projects found"
 msgstr "No s'ha trobat cap projecte de DDEV"
 
@@ -169,19 +173,19 @@ msgstr "Desactivat"
 msgid "Open DDEV menu settings"
 msgstr "Obrir la configuració del menú DDEV"
 
-#: src/indicator/DdevIndicator.ts:98
+#: src/indicator/DdevIndicator.ts:88
 msgid "Open DDEV sponsor page"
 msgstr "Obrir la pàgina de patrocini de DDEV"
-
-#: src/extension.ts:392
-msgid "Open Extensions"
-msgstr "Obrir Extensions"
 
 #: src/prefs.ts:128 src/indicator/ProjectMenuItem.ts:270
 msgid "Open Mailpit"
 msgstr "Obrir Mailpit"
 
-#: src/prefs.ts:129 src/indicator/DdevIndicator.ts:438
+#: src/extension.ts:389
+msgid "Open Preferences"
+msgstr "Obrir la configuració"
+
+#: src/prefs.ts:129 src/indicator/DdevIndicator.ts:433
 #: src/indicator/ProjectMenuItem.ts:216
 msgid "Open XHGui"
 msgstr "Obrir XHGui"
@@ -198,7 +202,7 @@ msgstr "Obrir a Fitxers"
 msgid "Open in Terminal"
 msgstr "Obre al terminal"
 
-#: src/indicator/DdevIndicator.ts:525
+#: src/indicator/DdevIndicator.ts:520
 msgid "Open project folder"
 msgstr "Obrir la carpeta del projecte"
 
@@ -206,7 +210,7 @@ msgstr "Obrir la carpeta del projecte"
 msgid "Open site"
 msgstr "Obrir web"
 
-#: src/indicator/DdevIndicator.ts:69
+#: src/indicator/DdevIndicator.ts:61
 msgid "Open the menu to load DDEV projects"
 msgstr "Obre el menú per carregar els projectes de DDEV"
 
@@ -267,7 +271,7 @@ msgstr "Reiniciar"
 msgid "Restart running projects."
 msgstr "Reiniciar els projectes en execució."
 
-#: src/indicator/DdevIndicator.ts:309
+#: src/indicator/DdevIndicator.ts:304
 msgid "Running DDEV command…"
 msgstr "Executant comandament de DDEV…"
 
@@ -367,10 +371,6 @@ msgstr ""
 "No s'ha trobat l'executable de DDEV. Indiqueu on és el binari de DDEV a les "
 "preferències d'aquesta extensió o instal·leu DDEV."
 
-#: src/extension.ts:400
-msgid "The Extensions app is not installed."
-msgstr "L'aplicació Extensions no està instal·lada."
-
 #: po/static-strings.js:22
 msgid "The Unix timestamp when the MOTD was last presented."
 msgstr "La marca de temps Unix de l'última vegada que es va presentar el MOTD."
@@ -393,59 +393,55 @@ msgstr "Consell del dia"
 msgid "URL"
 msgstr "URL"
 
-#: src/indicator/DdevIndicator.ts:502
+#: src/indicator/DdevIndicator.ts:497
 msgid "Unable to describe {project}: {error}"
 msgstr "No s'ha pogut obtenir la informació de {project}: {error}"
 
-#: src/indicator/ProjectActionController.ts:159
+#: src/indicator/ProjectActionController.ts:168
 msgid "Unable to determine the Xdebug status for {project}"
 msgstr "No s'ha pogut determinar l'estat d'Xdebug per a {project}"
 
-#: src/indicator/DdevIndicator.ts:170
+#: src/indicator/DdevIndicator.ts:174
 msgid "Unable to list projects: {error}"
 msgstr "No s'han pogut llistar els projectes: {error}"
 
-#: src/extension.ts:399
-msgid "Unable to open Extensions"
-msgstr "No s'ha pogut obrir Extensions"
-
-#: src/indicator/DdevIndicator.ts:513
+#: src/indicator/DdevIndicator.ts:508
 msgid "Unable to open {project} in a terminal: {error}"
 msgstr "No s'ha pogut obrir {project} a la terminal: {error}"
 
-#: src/indicator/DdevIndicator.ts:455
+#: src/indicator/DdevIndicator.ts:450
 msgid "Unable to preload details for {project}: {error}"
 msgstr "No s'han pogut precarregar els detalls de {project}: {error}"
 
-#: src/indicator/DdevIndicator.ts:176
+#: src/indicator/DdevIndicator.ts:180
 msgid "Unable to refresh DDEV projects: {error}"
 msgstr "No s'han pogut actualitzar els projectes de DDEV: {error}"
 
-#: src/indicator/ProjectActionController.ts:122
+#: src/indicator/ProjectActionController.ts:131
 msgid "Unable to refresh details for {project}: {error}"
 msgstr "No s'han pogut actualitzar els detalls de {project}: {error}"
 
-#: src/indicator/ProjectActionController.ts:223
+#: src/indicator/ProjectActionController.ts:240
 msgid "Unable to refresh {project} after {action}: {error}"
 msgstr "No s'ha pogut actualitzar {project} després de {action}: {error}"
 
-#: src/indicator/ProjectActionController.ts:88
+#: src/indicator/ProjectActionController.ts:97
 msgid "Unable to restart {project}: {error}"
 msgstr "No s'ha pogut reiniciar {project}: {error}"
 
-#: src/indicator/ProjectActionController.ts:85
+#: src/indicator/ProjectActionController.ts:94
 msgid "Unable to start {project}: {error}"
 msgstr "No s'ha pogut iniciar {project}: {error}"
 
-#: src/indicator/ProjectActionController.ts:87
+#: src/indicator/ProjectActionController.ts:96
 msgid "Unable to stop {project}: {error}"
 msgstr "No s'ha pogut aturar {project}: {error}"
 
-#: src/indicator/ProjectActionController.ts:194
+#: src/indicator/ProjectActionController.ts:208
 msgid "Unable to toggle Xdebug for {project}: {error}"
 msgstr "No s'ha pogut canviar l'estat d'Xdebug per a {project}: {error}"
 
-#: src/indicator/DdevIndicator.ts:334
+#: src/indicator/DdevIndicator.ts:329
 msgid "Unable to {action}: {error}"
 msgstr "No s'ha pogut {action}: {error}"
 
@@ -461,13 +457,13 @@ msgstr "Servidor web"
 msgid "Xdebug"
 msgstr "Xdebug"
 
-#: src/services/DdevService.ts:399
+#: src/services/DdevService.ts:381
 msgid "ddev exited with status {status}"
 msgstr "ddev ha finalitzat amb estat {status}"
 
-#: src/services/DdevService.ts:22 src/services/DdevService.ts:73
-#: src/services/DdevService.ts:121 src/services/DdevService.ts:212
-#: src/services/DdevService.ts:262
+#: src/services/DdevService.ts:25 src/services/DdevService.ts:68
+#: src/services/DdevService.ts:114 src/services/DdevService.ts:201
+#: src/services/DdevService.ts:243
 msgid "ddev was not found in the GNOME Shell PATH"
 msgstr "No s'ha trobat ddev al PATH de GNOME Shell"
 
@@ -475,7 +471,7 @@ msgstr "No s'ha trobat ddev al PATH de GNOME Shell"
 msgid "paused"
 msgstr "pausat"
 
-#: src/indicator/DdevIndicator.ts:332
+#: src/indicator/DdevIndicator.ts:327
 msgid "power off DDEV"
 msgstr "apagar DDEV"
 
@@ -491,7 +487,7 @@ msgstr "en execució"
 msgid "starting…"
 msgstr "iniciant…"
 
-#: src/indicator/DdevIndicator.ts:332
+#: src/indicator/DdevIndicator.ts:327
 msgid "stop all projects"
 msgstr "aturar tots els projectes"
 
@@ -511,6 +507,15 @@ msgstr "aturant…"
 msgid "unknown"
 msgstr "desconegut"
 
-#: src/indicator/DdevIndicator.ts:539
+#: src/indicator/DdevIndicator.ts:534
 msgid "{action} failed: {error}"
 msgstr "{action} ha fallat: {error}"
+
+#~ msgid "Open Extensions"
+#~ msgstr "Obrir Extensions"
+
+#~ msgid "The Extensions app is not installed."
+#~ msgstr "L'aplicació Extensions no està instal·lada."
+
+#~ msgid "Unable to open Extensions"
+#~ msgstr "No s'ha pogut obrir Extensions"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DDEV menu 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/eudaldca/ddev-menu/issues\n"
-"POT-Creation-Date: 2026-08-23 16:21+0200\n"
+"POT-Creation-Date: 2026-08-23 17:55+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -51,15 +51,19 @@ msgstr ""
 msgid "Color"
 msgstr ""
 
-#: src/services/DdevService.ts:127 src/services/DdevService.ts:218
+#: src/services/DdevService.ts:275
+msgid "DDEV command timed out"
+msgstr ""
+
+#: src/services/DdevService.ts:120 src/services/DdevService.ts:207
 msgid "DDEV did not provide a project directory for {project}"
 msgstr ""
 
-#: src/services/DdevService.ts:306
+#: src/services/DdevService.ts:288
 msgid "DDEV did not return a project list"
 msgstr ""
 
-#: src/services/DdevService.ts:345
+#: src/services/DdevService.ts:327
 msgid "DDEV did not return project details"
 msgstr ""
 
@@ -67,30 +71,30 @@ msgstr ""
 msgid "DDEV executable"
 msgstr ""
 
-#: po/static-strings.js:4 src/extension.ts:381 src/prefs.ts:12
-#: src/indicator/DdevIndicator.ts:338 src/indicator/DdevIndicator.ts:517
-#: src/indicator/DdevIndicator.ts:543
+#: po/static-strings.js:4 src/extension.ts:373 src/prefs.ts:12
+#: src/indicator/DdevIndicator.ts:333 src/indicator/DdevIndicator.ts:512
+#: src/indicator/DdevIndicator.ts:538
 #: src/indicator/MotdNotificationPresentation.ts:28
-#: src/indicator/ProjectActionController.ts:93
-#: src/indicator/ProjectActionController.ts:162
-#: src/indicator/ProjectActionController.ts:197
+#: src/indicator/ProjectActionController.ts:102
+#: src/indicator/ProjectActionController.ts:171
+#: src/indicator/ProjectActionController.ts:211
 msgid "DDEV menu"
 msgstr ""
 
-#: src/extension.ts:388
-msgid "DDEV menu could not start"
+#: src/extension.ts:385
+msgid "DDEV menu needs setup"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:61
+#: src/indicator/DdevIndicator.ts:60
 #: src/indicator/DdevMenuHeaderPresentation.ts:60
 msgid "DDEV projects"
 msgstr ""
 
-#: src/services/DdevService.ts:301
+#: src/services/DdevService.ts:283
 msgid "DDEV returned an invalid response"
 msgstr ""
 
-#: src/services/DdevService.ts:201
+#: src/services/DdevService.ts:189
 msgid "DDEV returned an unknown Xdebug status: {status}"
 msgstr ""
 
@@ -114,7 +118,7 @@ msgstr ""
 msgid "Last MOTD display time"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:159 src/indicator/DdevIndicator.ts:247
+#: src/indicator/DdevIndicator.ts:160 src/indicator/DdevIndicator.ts:248
 msgid "Loading DDEV projects…"
 msgstr ""
 
@@ -144,7 +148,7 @@ msgstr ""
 msgid "Monochrome"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:384
+#: src/indicator/DdevIndicator.ts:379
 msgid "No DDEV projects found"
 msgstr ""
 
@@ -168,19 +172,19 @@ msgstr ""
 msgid "Open DDEV menu settings"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:98
+#: src/indicator/DdevIndicator.ts:88
 msgid "Open DDEV sponsor page"
-msgstr ""
-
-#: src/extension.ts:392
-msgid "Open Extensions"
 msgstr ""
 
 #: src/prefs.ts:128 src/indicator/ProjectMenuItem.ts:270
 msgid "Open Mailpit"
 msgstr ""
 
-#: src/prefs.ts:129 src/indicator/DdevIndicator.ts:438
+#: src/extension.ts:389
+msgid "Open Preferences"
+msgstr ""
+
+#: src/prefs.ts:129 src/indicator/DdevIndicator.ts:433
 #: src/indicator/ProjectMenuItem.ts:216
 msgid "Open XHGui"
 msgstr ""
@@ -197,7 +201,7 @@ msgstr ""
 msgid "Open in Terminal"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:525
+#: src/indicator/DdevIndicator.ts:520
 msgid "Open project folder"
 msgstr ""
 
@@ -205,7 +209,7 @@ msgstr ""
 msgid "Open site"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:69
+#: src/indicator/DdevIndicator.ts:61
 msgid "Open the menu to load DDEV projects"
 msgstr ""
 
@@ -264,7 +268,7 @@ msgstr ""
 msgid "Restart running projects."
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:309
+#: src/indicator/DdevIndicator.ts:304
 msgid "Running DDEV command…"
 msgstr ""
 
@@ -362,10 +366,6 @@ msgid ""
 "extension’s preferences, or install DDEV."
 msgstr ""
 
-#: src/extension.ts:400
-msgid "The Extensions app is not installed."
-msgstr ""
-
 #: po/static-strings.js:22
 msgid "The Unix timestamp when the MOTD was last presented."
 msgstr ""
@@ -385,59 +385,55 @@ msgstr ""
 msgid "URL"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:502
+#: src/indicator/DdevIndicator.ts:497
 msgid "Unable to describe {project}: {error}"
 msgstr ""
 
-#: src/indicator/ProjectActionController.ts:159
+#: src/indicator/ProjectActionController.ts:168
 msgid "Unable to determine the Xdebug status for {project}"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:170
+#: src/indicator/DdevIndicator.ts:174
 msgid "Unable to list projects: {error}"
 msgstr ""
 
-#: src/extension.ts:399
-msgid "Unable to open Extensions"
-msgstr ""
-
-#: src/indicator/DdevIndicator.ts:513
+#: src/indicator/DdevIndicator.ts:508
 msgid "Unable to open {project} in a terminal: {error}"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:455
+#: src/indicator/DdevIndicator.ts:450
 msgid "Unable to preload details for {project}: {error}"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:176
+#: src/indicator/DdevIndicator.ts:180
 msgid "Unable to refresh DDEV projects: {error}"
 msgstr ""
 
-#: src/indicator/ProjectActionController.ts:122
+#: src/indicator/ProjectActionController.ts:131
 msgid "Unable to refresh details for {project}: {error}"
 msgstr ""
 
-#: src/indicator/ProjectActionController.ts:223
+#: src/indicator/ProjectActionController.ts:240
 msgid "Unable to refresh {project} after {action}: {error}"
 msgstr ""
 
-#: src/indicator/ProjectActionController.ts:88
+#: src/indicator/ProjectActionController.ts:97
 msgid "Unable to restart {project}: {error}"
 msgstr ""
 
-#: src/indicator/ProjectActionController.ts:85
+#: src/indicator/ProjectActionController.ts:94
 msgid "Unable to start {project}: {error}"
 msgstr ""
 
-#: src/indicator/ProjectActionController.ts:87
+#: src/indicator/ProjectActionController.ts:96
 msgid "Unable to stop {project}: {error}"
 msgstr ""
 
-#: src/indicator/ProjectActionController.ts:194
+#: src/indicator/ProjectActionController.ts:208
 msgid "Unable to toggle Xdebug for {project}: {error}"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:334
+#: src/indicator/DdevIndicator.ts:329
 msgid "Unable to {action}: {error}"
 msgstr ""
 
@@ -453,13 +449,13 @@ msgstr ""
 msgid "Xdebug"
 msgstr ""
 
-#: src/services/DdevService.ts:399
+#: src/services/DdevService.ts:381
 msgid "ddev exited with status {status}"
 msgstr ""
 
-#: src/services/DdevService.ts:22 src/services/DdevService.ts:73
-#: src/services/DdevService.ts:121 src/services/DdevService.ts:212
-#: src/services/DdevService.ts:262
+#: src/services/DdevService.ts:25 src/services/DdevService.ts:68
+#: src/services/DdevService.ts:114 src/services/DdevService.ts:201
+#: src/services/DdevService.ts:243
 msgid "ddev was not found in the GNOME Shell PATH"
 msgstr ""
 
@@ -467,7 +463,7 @@ msgstr ""
 msgid "paused"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:332
+#: src/indicator/DdevIndicator.ts:327
 msgid "power off DDEV"
 msgstr ""
 
@@ -483,7 +479,7 @@ msgstr ""
 msgid "starting…"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:332
+#: src/indicator/DdevIndicator.ts:327
 msgid "stop all projects"
 msgstr ""
 
@@ -503,6 +499,6 @@ msgstr ""
 msgid "unknown"
 msgstr ""
 
-#: src/indicator/DdevIndicator.ts:539
+#: src/indicator/DdevIndicator.ts:534
 msgid "{action} failed: {error}"
 msgstr ""

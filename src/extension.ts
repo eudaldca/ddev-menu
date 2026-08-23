@@ -1,6 +1,5 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import Shell from 'gi://Shell';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {
@@ -45,15 +44,6 @@ export default class DdevMenuExtension extends Extension {
 
     enable(): void {
         this._settings = this.getSettings();
-        const executable = DdevExecutable.find(this._settings);
-        if (executable === null) {
-            const message = DdevExecutable.missingMessage(this._settings);
-            this._notifyStartupError(message);
-            this._settings = undefined;
-            // GNOME Shell records thrown enable errors for the Extensions app.
-            throw new Error(message);
-        }
-
         this._indicator = new RegisteredDdevIndicator();
         this._motdNotificationPresentation = new MotdNotificationPresentation();
         this._indicator.initialize(
@@ -98,10 +88,7 @@ export default class DdevMenuExtension extends Extension {
         this._motdVisible = false;
         this._motdNotificationPresentation?.destroy();
         this._motdNotificationPresentation = undefined;
-        this._startupErrorSource?.destroy(
-            MessageTray.NotificationDestroyedReason.SOURCE_CLOSED,
-        );
-        this._startupErrorSource = undefined;
+        this._clearStartupError();
         this._indicator?.destroy();
         this._indicator = undefined;
         this._settings = undefined;
@@ -121,8 +108,12 @@ export default class DdevMenuExtension extends Extension {
         this._syncMotd();
 
         const executable = DdevExecutable.find(settings);
-        if (executable === null)
+        if (executable === null) {
+            this._notifyStartupError(DdevExecutable.missingMessage(settings));
             return;
+        }
+
+        this._clearStartupError();
 
         const cancellable = new Gio.Cancellable();
         this._ddevConfigDirectoryCancellable = cancellable;
@@ -377,29 +368,34 @@ export default class DdevMenuExtension extends Extension {
     }
 
     private _notifyStartupError(message: string): void {
-        this._startupErrorSource = new MessageTray.Source({
+        this._clearStartupError();
+        const source = new MessageTray.Source({
             title: _('DDEV menu'),
             iconName: 'dialog-error-symbolic',
         });
-        Main.messageTray.add(this._startupErrorSource);
+        source.connect('destroy', () => {
+            if (this._startupErrorSource === source)
+                this._startupErrorSource = undefined;
+        });
+        Main.messageTray.add(source);
+        this._startupErrorSource = source;
 
         const notification = new MessageTray.Notification({
-            source: this._startupErrorSource,
-            title: _('DDEV menu could not start'),
+            source,
+            title: _('DDEV menu needs setup'),
             body: message,
             urgency: MessageTray.Urgency.CRITICAL,
         });
-        notification.addAction(_('Open Extensions'), () => {
-            const extensionsApp = Shell.AppSystem.get_default()
-                .lookup_app('org.gnome.Extensions.desktop');
-            if (extensionsApp !== null)
-                extensionsApp.activate();
-            else
-                Main.notifyError(
-                    _('Unable to open Extensions'),
-                    _('The Extensions app is not installed.'),
-                );
-        });
-        this._startupErrorSource.addNotification(notification);
+        notification.addAction(_('Open Preferences'), () => this.openPreferences());
+        source.addNotification(notification);
+    }
+
+    private _clearStartupError(): void {
+        const source = this._startupErrorSource;
+        if (source === undefined)
+            return;
+
+        this._startupErrorSource = undefined;
+        source.destroy(MessageTray.NotificationDestroyedReason.SOURCE_CLOSED);
     }
 }

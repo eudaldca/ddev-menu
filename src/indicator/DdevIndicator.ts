@@ -148,13 +148,21 @@ export class DdevIndicator extends PanelMenu.Button {
             return;
 
         const requestId = ++this._requestId;
+        const executable = this._ddevExecutable();
+        if (executable === null) {
+            this._projects = null;
+            this._detailsStore?.clear();
+            this._showError(DdevExecutable.missingMessage(this._settings));
+            return;
+        }
+
         if (this._projects === null)
             this._showMessage(_('Loading DDEV projects…'));
 
         let projects: DdevProject[];
         try {
             projects = await DdevService.list(
-                this._ddevExecutable(),
+                executable,
                 this._cancellable,
             );
         } catch (error) {
