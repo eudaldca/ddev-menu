@@ -6,6 +6,11 @@
       <summary>DDEV executable</summary>
       <description>An executable path that overrides looking up ddev in PATH. An empty value uses PATH.</description>
     </key>
+    <key name="show-sponsorship" type="b">
+      <default>true</default>
+      <summary>Show sponsorship button</summary>
+      <description>Show the DDEV sponsorship link and appreciation message.</description>
+    </key>
     <key name="show-start-stop" type="b">
       <default>true</default>
       <summary>Show the start or stop action</summary>

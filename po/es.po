@@ -77,6 +77,9 @@ msgstr "Cargando…"
 msgid "Menu to manage local DDEV projects"
 msgstr "Menú para gestionar proyectos locales de DDEV"
 
+msgid "Menu header"
+msgstr "Cabecera del menú"
+
 msgid "No DDEV projects found"
 msgstr "No se ha encontrado ningún proyecto de DDEV"
 
@@ -88,6 +91,9 @@ msgstr "Node.js"
 
 msgid "Open DDEV menu settings"
 msgstr "Abrir la configuración del menú DDEV"
+
+msgid "Open DDEV sponsor page"
+msgstr "Abrir la página de patrocinio de DDEV"
 
 msgid "Open Extensions"
 msgstr "Abrir Extensiones"
@@ -165,6 +171,9 @@ msgstr "Ejecutando comando de DDEV…"
 msgid "Show the Xdebug action"
 msgstr "Mostrar la acción de Xdebug"
 
+msgid "Show the DDEV sponsorship link and appreciation message."
+msgstr "Mostrar el enlace de patrocinio de DDEV y el mensaje de agradecimiento."
+
 msgid "Show the open Mailpit action"
 msgstr "Mostrar la acción de abrir Mailpit"
 
@@ -185,6 +194,12 @@ msgstr "Mostrar la acción de reiniciar"
 
 msgid "Show the start or stop action"
 msgstr "Mostrar la acción de iniciar o detener"
+
+msgid "Show sponsorship button"
+msgstr "Mostrar el botón de patrocinio"
+
+msgid "Sponsor DDEV"
+msgstr "Patrocinar DDEV"
 
 msgid "Start"
 msgstr "Iniciar"

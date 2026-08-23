@@ -28,6 +28,23 @@ export default class DdevMenuPreferences extends ExtensionPreferences {
         });
         group.add(binaryRow);
 
+        const headerGroup = new Adw.PreferencesGroup({
+            title: _('Menu header'),
+        });
+        page.add(headerGroup);
+
+        const sponsorshipRow = new Adw.SwitchRow({
+            title: _('Show sponsorship button'),
+            subtitle: _('Show the DDEV sponsorship link and appreciation message.'),
+        });
+        settings.bind(
+            'show-sponsorship',
+            sponsorshipRow,
+            'active',
+            Gio.SettingsBindFlags.DEFAULT,
+        );
+        headerGroup.add(sponsorshipRow);
+
         const actionsGroup = new Adw.PreferencesGroup({
             title: _('Project submenu'),
             description: _('Choose which actions are shown for every project.'),

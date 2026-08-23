@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -13,10 +14,27 @@ export type DdevMenuHeaderAction = 'stop' | 'poweroff';
 type DdevMenuHeaderCallbacks = {
     onGlobalAction: (action: DdevMenuHeaderAction) => void;
     onOpenPreferences: () => void;
+    onOpenSponsor: () => void;
 };
 
 export class DdevMenuHeaderPresentation {
-    constructor(private readonly _callbacks: DdevMenuHeaderCallbacks) {}
+    private _sponsorButton: St.Button | null = null;
+
+    constructor(
+        private readonly _callbacks: DdevMenuHeaderCallbacks,
+        private _appreciationMessage: string,
+        private _sponsorshipVisible: boolean,
+    ) {}
+
+    setAppreciationMessage(message: string): void {
+        this._appreciationMessage = message;
+    }
+
+    setSponsorshipVisible(visible: boolean): void {
+        this._sponsorshipVisible = visible;
+        if (this._sponsorButton !== null)
+            this._sponsorButton.visible = visible;
+    }
 
     create(globalActionsEnabled: boolean): PopupMenu.PopupMenuItem {
         const header = new PopupMenu.PopupMenuItem(_('DDEV projects'), {
@@ -53,14 +71,29 @@ export class DdevMenuHeaderPresentation {
             coordinate: Clutter.BindCoordinate.WIDTH,
             source: leftActions,
         }));
-        const preferencesButton = this._createButton(
+        const rightActionButtons = new St.BoxLayout({
+            x_align: Clutter.ActorAlign.END,
+        });
+        const sponsorButton = this._createButton(
+            'emblem-favorite-symbolic',
+            _('Sponsor DDEV'),
+            () => this._appreciationMessage,
+            () => this._callbacks.onOpenSponsor(),
+        );
+        sponsorButton.visible = this._sponsorshipVisible;
+        sponsorButton.connect('destroy', () => {
+            if (this._sponsorButton === sponsorButton)
+                this._sponsorButton = null;
+        });
+        this._sponsorButton = sponsorButton;
+        rightActionButtons.add_child(sponsorButton);
+        rightActionButtons.add_child(this._createButton(
             'emblem-system-symbolic',
             _('Preferences'),
             _('Open DDEV menu settings'),
             () => this._callbacks.onOpenPreferences(),
-        );
-        preferencesButton.x_align = Clutter.ActorAlign.END;
-        rightActions.add_child(preferencesButton);
+        ));
+        rightActions.add_child(rightActionButtons);
 
         header.insert_child_at_index(leftActions, 0);
         header.add_child(rightActions);
@@ -71,7 +104,7 @@ export class DdevMenuHeaderPresentation {
     private _createButton(
         iconName: string,
         accessibleName: string,
-        tooltipText: string,
+        tooltipText: string | (() => string),
         onClicked: () => void,
         reactive = true,
     ): St.Button {
@@ -91,9 +124,12 @@ export class DdevMenuHeaderPresentation {
 
         const tooltip = new St.Label({
             style_class: 'dash-label ddev-menu-tooltip',
-            text: tooltipText,
+            text: typeof tooltipText === 'string' ? tooltipText : tooltipText(),
             visible: false,
         });
+        tooltip.clutter_text.set_ellipsize(Pango.EllipsizeMode.NONE);
+        tooltip.clutter_text.set_line_wrap(true);
+        tooltip.clutter_text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR);
         Main.layoutManager.addTopChrome(tooltip);
 
         let tooltipTimeoutId = 0;
@@ -120,6 +156,9 @@ export class DdevMenuHeaderPresentation {
                     if (!button.hover || !button.reactive)
                         return GLib.SOURCE_REMOVE;
 
+                    tooltip.text = typeof tooltipText === 'string'
+                        ? tooltipText
+                        : tooltipText();
                     const [buttonX, buttonY] = button.get_transformed_position();
                     const [buttonWidth, buttonHeight] = button.get_transformed_size();
                     const [, tooltipWidth] = tooltip.get_preferred_width(-1);

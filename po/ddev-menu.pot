@@ -69,6 +69,9 @@ msgstr ""
 msgid "Menu to manage local DDEV projects"
 msgstr ""
 
+msgid "Menu header"
+msgstr ""
+
 msgid "No DDEV projects found"
 msgstr ""
 
@@ -79,6 +82,9 @@ msgid "Node.js"
 msgstr ""
 
 msgid "Open DDEV menu settings"
+msgstr ""
+
+msgid "Open DDEV sponsor page"
 msgstr ""
 
 msgid "Open Extensions"
@@ -153,6 +159,9 @@ msgstr ""
 msgid "Show the Xdebug action"
 msgstr ""
 
+msgid "Show the DDEV sponsorship link and appreciation message."
+msgstr ""
+
 msgid "Show the open Mailpit action"
 msgstr ""
 
@@ -172,6 +181,12 @@ msgid "Show the restart action"
 msgstr ""
 
 msgid "Show the start or stop action"
+msgstr ""
+
+msgid "Show sponsorship button"
+msgstr ""
+
+msgid "Sponsor DDEV"
 msgstr ""
 
 msgid "Start"

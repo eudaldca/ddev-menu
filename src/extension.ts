@@ -12,16 +12,23 @@ import {
     DdevIndicator,
     RegisteredDdevIndicator,
 } from './indicator/DdevIndicator.js';
+import {
+    DEFAULT_APPRECIATION_MESSAGE,
+    SponsorshipService,
+} from './services/SponsorshipService.js';
 import {DdevExecutable} from './utils/DdevExecutable.js';
 
 export default class DdevMenuExtension extends Extension {
     private _indicator: DdevIndicator | undefined;
     private _settings: Gio.Settings | undefined;
+    private _settingsChangedId = 0;
+    private _sponsorshipCancellable: Gio.Cancellable | undefined;
     private _startupErrorSource: MessageTray.Source | undefined;
 
     enable(): void {
         this._settings = this.getSettings();
-        if (DdevExecutable.find(this._settings) === null) {
+        const executable = DdevExecutable.find(this._settings);
+        if (executable === null) {
             const message = DdevExecutable.missingMessage(this._settings);
             this._notifyStartupError(message);
             this._settings = undefined;
@@ -35,9 +42,23 @@ export default class DdevMenuExtension extends Extension {
             () => this.openPreferences(),
         );
         Main.panel.addToStatusArea(this.uuid, this._indicator);
+        this._settingsChangedId = this._settings.connect(
+            'changed',
+            (_settings, key) => {
+                if (key === 'ddev-binary' || key === 'show-sponsorship')
+                    this._syncSponsorship();
+            },
+        );
+        this._syncSponsorship();
     }
 
     disable(): void {
+        if (this._settingsChangedId !== 0) {
+            this._settings?.disconnect(this._settingsChangedId);
+            this._settingsChangedId = 0;
+        }
+        this._sponsorshipCancellable?.cancel();
+        this._sponsorshipCancellable = undefined;
         this._startupErrorSource?.destroy(
             MessageTray.NotificationDestroyedReason.SOURCE_CLOSED,
         );
@@ -45,6 +66,38 @@ export default class DdevMenuExtension extends Extension {
         this._indicator?.destroy();
         this._indicator = undefined;
         this._settings = undefined;
+    }
+
+    private _syncSponsorship(): void {
+        const settings = this._settings;
+        const indicator = this._indicator;
+        if (settings === undefined || indicator === undefined)
+            return;
+
+        this._sponsorshipCancellable?.cancel();
+        this._sponsorshipCancellable = undefined;
+
+        const visible = settings.get_boolean('show-sponsorship');
+        indicator.setSponsorshipVisible(visible);
+        if (!visible)
+            return;
+
+        indicator.setAppreciationMessage(DEFAULT_APPRECIATION_MESSAGE);
+        const executable = DdevExecutable.find(settings);
+        if (executable === null)
+            return;
+
+        const cancellable = new Gio.Cancellable();
+        this._sponsorshipCancellable = cancellable;
+        const service = new SponsorshipService();
+        void service.getMessage(executable, cancellable).then(message => {
+            if (this._indicator !== indicator
+                || this._sponsorshipCancellable !== cancellable)
+                return;
+
+            this._sponsorshipCancellable = undefined;
+            indicator.setAppreciationMessage(message);
+        });
     }
 
     private _notifyStartupError(message: string): void {

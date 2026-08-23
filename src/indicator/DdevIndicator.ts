@@ -13,6 +13,10 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DesktopLauncher} from '../services/DesktopLauncher.js';
 import {DdevService} from '../services/DdevService.js';
 import {ProjectDetailsStore} from '../services/ProjectDetailsStore.js';
+import {
+    DEFAULT_APPRECIATION_MESSAGE,
+    DDEV_SPONSOR_URL,
+} from '../services/SponsorshipService.js';
 import type {DdevProject} from '../types/DdevTypes.js';
 import {DdevExecutable} from '../utils/DdevExecutable.js';
 import {ErrorUtils} from '../utils/ErrorUtils.js';
@@ -73,7 +77,11 @@ export class DdevIndicator extends PanelMenu.Button {
                 this._popupMenu.close();
                 this._openPreferences?.();
             },
-        });
+            onOpenSponsor: () => {
+                this._popupMenu.close();
+                this._openUri(_('Open DDEV sponsor page'), DDEV_SPONSOR_URL);
+            },
+        }, DEFAULT_APPRECIATION_MESSAGE, this._showAction('show-sponsorship'));
         this._detailsStore = new ProjectDetailsStore(() => this._ddevExecutable());
         this._projectActions = new ProjectActionController(this._detailsStore, {
             getExecutable: () => this._ddevExecutable(),
@@ -102,6 +110,14 @@ export class DdevIndicator extends PanelMenu.Button {
             }
         });
         this._queueRefresh();
+    }
+
+    setAppreciationMessage(message: string): void {
+        this._headerPresentation?.setAppreciationMessage(message);
+    }
+
+    setSponsorshipVisible(visible: boolean): void {
+        this._headerPresentation?.setSponsorshipVisible(visible);
     }
 
     async refresh(): Promise<void> {
@@ -166,6 +182,11 @@ export class DdevIndicator extends PanelMenu.Button {
     }
 
     private _onSettingChanged(key: string): void {
+        if (key === 'show-sponsorship') {
+            this.setSponsorshipVisible(this._showAction(key));
+            return;
+        }
+
         if (key === 'ddev-binary') {
             this._requestId++;
             this._projects = null;

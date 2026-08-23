@@ -17,6 +17,10 @@ $destructive-color: #c01c28;
     opacity: 0.5;
 }
 
+.ddev-menu-tooltip {
+    max-width: 32em;
+}
+
 .ddev-menu-message {
     color: $text-color;
     font-style: italic;
