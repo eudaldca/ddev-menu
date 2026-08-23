@@ -50,4 +50,4 @@ Translation catalogs are compiled and packaged automatically.
 
 # License
 
-This project is licensed under the Apache Licence 2.0. Read the licence file [here](LICENSE.md).
+This project is licensed under the Apache Licence 2.0. Read the licence file [here](LICENSE.txt).

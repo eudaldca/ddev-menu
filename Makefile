@@ -5,6 +5,7 @@ TS_SOURCES=$(wildcard *.ts) $(shell find src -type f -name '*.ts')
 STYLESHEET_SOURCES=$(wildcard resources/css/*.scss)
 STYLESHEET_OUTPUTS=resources/css/stylesheet.css resources/css/stylesheet-light.css resources/css/stylesheet-dark.css
 ICON_SOURCES=$(wildcard resources/icons/*.svg)
+LICENSE_SOURCE=LICENSE.txt
 PO_FILES=$(wildcard po/*.po)
 MO_FILES=$(patsubst po/%.po,dist/locale/%/LC_MESSAGES/$(NAME).mo,$(PO_FILES))
 SCHEMA_SOURCE=schemas/org.gnome.shell.extensions.ddevmenu.gschema.xml
@@ -40,7 +41,7 @@ po/$(NAME).pot: $(TS_SOURCES) po/static-strings.js po/POTFILES.in Makefile
 
 pot: po/$(NAME).pot
 
-$(NAME).zip: node_modules/.package-lock.json $(TS_SOURCES) $(STYLESHEET_SOURCES) $(SCHEMA_SOURCE) $(PO_FILES) metadata.json $(ICON_SOURCES) Makefile
+$(NAME).zip: node_modules/.package-lock.json $(TS_SOURCES) $(STYLESHEET_SOURCES) $(SCHEMA_SOURCE) $(PO_FILES) metadata.json $(ICON_SOURCES) $(LICENSE_SOURCE) Makefile
 	@set -eu; \
 	PACKAGE_DIR="$$(mktemp -d)"; \
 	STAGE_DIR="$$PACKAGE_DIR/stage"; \
@@ -51,6 +52,7 @@ $(NAME).zip: node_modules/.package-lock.json $(TS_SOURCES) $(STYLESHEET_SOURCES)
 	./node_modules/.bin/sass --no-source-map resources/css/stylesheet.scss "$$STAGE_DIR/stylesheet-light.css"; \
 	./node_modules/.bin/sass --no-source-map resources/css/stylesheet-dark.scss "$$STAGE_DIR/stylesheet-dark.css"; \
 	cp metadata.json "$$STAGE_DIR/"; \
+	cp $(LICENSE_SOURCE) "$$STAGE_DIR/"; \
 	cp $(ICON_SOURCES) "$$STAGE_DIR/icons/"; \
 	cp $(SCHEMA_SOURCE) "$$STAGE_DIR/schemas/"; \
 	glib-compile-schemas --strict "$$STAGE_DIR/schemas"; \
