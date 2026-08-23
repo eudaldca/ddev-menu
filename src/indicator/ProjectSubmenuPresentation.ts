@@ -123,6 +123,8 @@ export class ProjectSubmenuPresentation {
         this._setTemporaryStyle(
             this._popupMenu.box,
             `background-color: ${colors.dimmedBackground}; `
+                + 'border-width: 0; '
+                + 'box-shadow: none; '
                 + `transition-duration: ${DIM_ANIMATION_TIME}ms;`,
         );
         this._setTemporaryStyle(
@@ -133,7 +135,6 @@ export class ProjectSubmenuPresentation {
         this._setTemporaryStyle(
             expandedItem.menu.actor,
             `background-color: ${colors.background}; `
-                + `border-color: ${colors.background}; `
                 + `border-radius: 0 0 ${bottomRightRadius}px ${bottomLeftRadius}px;`,
         );
 
