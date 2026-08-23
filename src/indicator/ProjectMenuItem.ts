@@ -169,6 +169,7 @@ class ProjectActionButton {
 export class ProjectMenuItem {
     readonly actor: PopupMenu.PopupSubMenuMenuItem;
 
+    private readonly _actionRows: PopupMenu.PopupBaseMenuItem[] = [];
     private readonly _infoLabels: ProjectInfoLabels;
     private readonly _restartItem: ProjectActionButton;
     private readonly _stateItem: ProjectActionButton;
@@ -241,7 +242,6 @@ export class ProjectMenuItem {
             callbacks.onOpenStateChanged(isOpen, this);
         });
 
-        const actionRows: PopupMenu.PopupBaseMenuItem[] = [];
         const actionItems: ProjectActionButton[] = [];
         if (visibility.startStop)
             actionItems.push(this._stateItem);
@@ -249,9 +249,7 @@ export class ProjectMenuItem {
             actionItems.push(this._restartItem);
         if (visibility.xdebug)
             actionItems.push(this._xdebugItem);
-        const actionRow = this._addActionRow(actionItems);
-        if (actionRow !== null)
-            actionRows.push(actionRow);
+        this._addActionRow(actionItems);
 
         const linkItems: ProjectActionButton[] = [];
         if (visibility.openSite) {
@@ -278,9 +276,7 @@ export class ProjectMenuItem {
         }
         if (visibility.openXhgui)
             linkItems.push(this._xhguiItem);
-        const linkRow = this._addActionRow(linkItems);
-        if (linkRow !== null)
-            actionRows.push(linkRow);
+        this._addActionRow(linkItems);
 
         const rootItems: ProjectActionButton[] = [];
         if (visibility.openTerminal) {
@@ -299,11 +295,7 @@ export class ProjectMenuItem {
                 onAction(callbacks.onOpenFiles),
             ));
         }
-        const rootRow = this._addActionRow(rootItems);
-        if (rootRow !== null)
-            actionRows.push(rootRow);
-
-        actionRows.at(-1)?.add_style_class_name('ddev-project-action-row-last');
+        this._addActionRow(rootItems);
 
         if (details !== null)
             this.setDetails(project, details);
@@ -402,9 +394,9 @@ export class ProjectMenuItem {
 
     private _addActionRow(
         items: ProjectActionButton[],
-    ): PopupMenu.PopupBaseMenuItem | null {
+    ): void {
         if (items.length === 0)
-            return null;
+            return;
 
         const rowItem = new PopupMenu.PopupBaseMenuItem({
             can_focus: false,
@@ -416,11 +408,29 @@ export class ProjectMenuItem {
             x_expand: true,
         });
         row.layout_manager.homogeneous = true;
-        for (const item of items)
+        const syncVisibility = (): void => {
+            rowItem.visible = items.some(item => item.visible);
+            this._syncActionRows();
+        };
+        for (const item of items) {
             row.add_child(item.actor);
+            item.actor.connect('notify::visible', syncVisibility);
+        }
         rowItem.add_child(row);
         this.actor.menu.addMenuItem(rowItem);
-        return rowItem;
+        this._actionRows.push(rowItem);
+        syncVisibility();
+    }
+
+    private _syncActionRows(): void {
+        let lastVisibleRow: PopupMenu.PopupBaseMenuItem | null = null;
+        for (const row of this._actionRows) {
+            row.remove_style_class_name('ddev-project-action-row-last');
+            if (row.visible)
+                lastVisibleRow = row;
+        }
+
+        lastVisibleRow?.add_style_class_name('ddev-project-action-row-last');
     }
 
     private _statusDescription(project: DdevProject): string {
