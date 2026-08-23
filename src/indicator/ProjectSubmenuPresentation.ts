@@ -219,19 +219,24 @@ export class ProjectSubmenuPresentation {
         if (isOpen) {
             const collapsedWidth = this._collapsedPopupWidth ?? box.width;
             this._collapsedPopupWidth = collapsedWidth;
+            box.set_width(collapsedWidth);
             this._widthIdleSourceId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
                 this._widthIdleSourceId = 0;
                 if (this._destroyed || animationGeneration !== this._widthAnimationGeneration)
                     return GLib.SOURCE_REMOVE;
 
-                const [, expandedWidth] = box.get_preferred_width(-1);
+                const [minimumContentWidth, naturalContentWidth] =
+                    box.layout_manager.get_preferred_width(box, -1);
+                const [, expandedWidth] = box.get_theme_node().adjust_preferred_width(
+                    minimumContentWidth,
+                    naturalContentWidth,
+                );
                 if (expandedWidth <= collapsedWidth) {
                     box.set_width(-1);
                     this._collapsedPopupWidth = null;
                     return GLib.SOURCE_REMOVE;
                 }
 
-                box.set_width(collapsedWidth);
                 box.ease({
                     width: expandedWidth,
                     duration: SUBMENU_ANIMATION_TIME,
