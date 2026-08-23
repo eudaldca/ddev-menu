@@ -26,6 +26,7 @@ export class ProjectActionController {
     private readonly _cancellable = new Gio.Cancellable();
     private _destroyed = false;
     private _lifecycleActions = new Map<string, DdevAction>();
+    private _xdebugToggles = new Set<string>();
 
     constructor(
         private readonly _detailsStore: ProjectDetailsStore,
@@ -36,6 +37,7 @@ export class ProjectActionController {
         this._destroyed = true;
         this._cancellable.cancel();
         this._lifecycleActions.clear();
+        this._xdebugToggles.clear();
     }
 
     isLifecycleActionRunning(project: DdevProject): boolean {
@@ -147,68 +149,84 @@ export class ProjectActionController {
 
     async toggleXdebug(project: DdevProject, view: ProjectMenuItem): Promise<void> {
         const menuGeneration = this._callbacks.getMenuGeneration();
-
-        await AsyncUtils.nextIdle();
-        if (this._destroyed)
+        const key = ProjectDetailsStore.key(project);
+        if (this._xdebugToggles.has(key))
             return;
 
-        if (this._detailsStore.hasPendingRequest(project)) {
-            try {
-                await this._detailsStore.request(project);
-            } catch {
-                // The current status check below will report unavailable state.
-            }
-        }
-        if (this._destroyed)
-            return;
-
-        const currentDetails = this._detailsStore.get(project);
-        if (currentDetails?.xdebugEnabled === null || currentDetails === undefined) {
-            const message = formatMessage(
-                _('Unable to determine the Xdebug status for {project}'),
-                {project: project.name},
-            );
-            Main.notifyError(_('DDEV menu'), message);
-            return;
-        }
-
-        const enable = !currentDetails.xdebugEnabled;
+        this._xdebugToggles.add(key);
         if (this._isCurrentMenu(menuGeneration))
             view.setXdebugPending();
 
         try {
-            await DdevService.setXdebug(
-                this._callbacks.getExecutable(),
-                project,
-                enable,
-                this._cancellable,
-            );
+            await AsyncUtils.nextIdle();
             if (this._destroyed)
                 return;
 
-            const optimisticDetails = {
-                ...currentDetails,
-                xdebugEnabled: enable,
-            };
-            this._detailsStore.set(project, optimisticDetails);
-
-            if (this._isCurrentMenu(menuGeneration))
-                view.setXdebug(project, enable);
-
-            const refreshedDetails = await this._detailsStore.request(project);
-            if (this._isCurrentMenu(menuGeneration))
-                view.setXdebug(project, refreshedDetails.xdebugEnabled);
-        } catch (error) {
+            if (this._detailsStore.hasPendingRequest(project)) {
+                try {
+                    await this._detailsStore.request(project);
+                } catch {
+                    // The current status check below will report unavailable state.
+                }
+            }
             if (this._destroyed)
                 return;
 
+            const currentDetails = this._detailsStore.get(project);
+            if (currentDetails?.xdebugEnabled === null
+                || currentDetails === undefined) {
+                if (this._isCurrentMenu(menuGeneration))
+                    view.setXdebug(project, null);
+                const message = formatMessage(
+                    _('Unable to determine the Xdebug status for {project}'),
+                    {project: project.name},
+                );
+                Main.notifyError(_('DDEV menu'), message);
+                return;
+            }
+
+            const enable = !currentDetails.xdebugEnabled;
             if (this._isCurrentMenu(menuGeneration))
-                view.setXdebug(project, currentDetails.xdebugEnabled);
-            const message = formatMessage(
-                _('Unable to toggle Xdebug for {project}: {error}'),
-                {project: project.name, error: ErrorUtils.message(error)},
-            );
-            Main.notifyError(_('DDEV menu'), message);
+                view.setXdebugPending();
+
+            try {
+                await DdevService.setXdebug(
+                    this._callbacks.getExecutable(),
+                    project,
+                    enable,
+                    this._cancellable,
+                );
+                if (this._destroyed)
+                    return;
+
+                const optimisticDetails = {
+                    ...currentDetails,
+                    xdebugEnabled: enable,
+                };
+                this._detailsStore.set(project, optimisticDetails);
+
+                if (this._isCurrentMenu(menuGeneration)) {
+                    view.setXdebug(project, enable);
+                    view.setXdebugPending();
+                }
+
+                const refreshedDetails = await this._detailsStore.request(project);
+                if (this._isCurrentMenu(menuGeneration))
+                    view.setXdebug(project, refreshedDetails.xdebugEnabled);
+            } catch (error) {
+                if (this._destroyed)
+                    return;
+
+                if (this._isCurrentMenu(menuGeneration))
+                    view.setXdebug(project, currentDetails.xdebugEnabled);
+                const message = formatMessage(
+                    _('Unable to toggle Xdebug for {project}: {error}'),
+                    {project: project.name, error: ErrorUtils.message(error)},
+                );
+                Main.notifyError(_('DDEV menu'), message);
+            }
+        } finally {
+            this._xdebugToggles.delete(key);
         }
     }
 
