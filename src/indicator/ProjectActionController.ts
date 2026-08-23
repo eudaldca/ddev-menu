@@ -1,3 +1,5 @@
+import Gio from 'gi://Gio';
+
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
@@ -21,6 +23,7 @@ type ProjectActionControllerCallbacks = {
 };
 
 export class ProjectActionController {
+    private readonly _cancellable = new Gio.Cancellable();
     private _destroyed = false;
     private _lifecycleActions = new Map<string, DdevAction>();
 
@@ -31,6 +34,7 @@ export class ProjectActionController {
 
     destroy(): void {
         this._destroyed = true;
+        this._cancellable.cancel();
         this._lifecycleActions.clear();
     }
 
@@ -69,7 +73,12 @@ export class ProjectActionController {
             view.setLifecycleBusy(project, action);
 
         try {
-            await DdevService.runAction(this._callbacks.getExecutable(), project, action);
+            await DdevService.runAction(
+                this._callbacks.getExecutable(),
+                project,
+                action,
+                this._cancellable,
+            );
         } catch (error) {
             this._lifecycleActions.delete(key);
             if (this._destroyed)
@@ -168,7 +177,12 @@ export class ProjectActionController {
             view.setXdebugPending();
 
         try {
-            await DdevService.setXdebug(this._callbacks.getExecutable(), project, enable);
+            await DdevService.setXdebug(
+                this._callbacks.getExecutable(),
+                project,
+                enable,
+                this._cancellable,
+            );
             if (this._destroyed)
                 return;
 
@@ -209,7 +223,10 @@ export class ProjectActionController {
         key: string,
     ): Promise<void> {
         try {
-            const projects = await DdevService.list(this._callbacks.getExecutable());
+            const projects = await DdevService.list(
+                this._callbacks.getExecutable(),
+                this._cancellable,
+            );
             if (this._destroyed)
                 return;
 

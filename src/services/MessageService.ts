@@ -1,7 +1,11 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import {SubprocessUtils} from '../utils/SubprocessUtils.js';
+
 export abstract class MessageService {
+    private static readonly COMMAND_TIMEOUT_SECONDS = 5 * 60;
+
     protected abstract readonly cacheFileName: string;
     protected abstract readonly fallbackMessage: string;
     protected abstract readonly remoteDataType: string;
@@ -86,24 +90,19 @@ export abstract class MessageService {
             return Promise.reject(error);
         }
 
-        return new Promise((resolve, reject) => {
-            const cancellationId = cancellable.connect(() => process.force_exit());
-            process.communicate_utf8_async(null, cancellable, (_source, result) => {
-                cancellable.disconnect(cancellationId);
-                try {
-                    const [, stdout, stderr] = process.communicate_utf8_finish(result);
-                    if (!process.get_successful()) {
-                        const message = stderr?.trim() || stdout?.trim()
-                            || `ddev exited with status ${process.get_exit_status()}`;
-                        reject(new Error(message));
-                        return;
-                    }
+        return SubprocessUtils.communicateUtf8(
+            process,
+            cancellable,
+            MessageService.COMMAND_TIMEOUT_SECONDS,
+            'DDEV command timed out',
+        ).then(([stdout, stderr]) => {
+            if (!process.get_successful()) {
+                const message = stderr?.trim() || stdout?.trim()
+                    || `ddev exited with status ${process.get_exit_status()}`;
+                throw new Error(message);
+            }
 
-                    resolve(stdout ?? '');
-                } catch (error) {
-                    reject(error);
-                }
-            });
+            return stdout ?? '';
         });
     }
 }

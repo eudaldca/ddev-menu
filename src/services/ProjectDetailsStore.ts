@@ -1,3 +1,5 @@
+import Gio from 'gi://Gio';
+
 import {DdevService} from './DdevService.js';
 import type {DdevProject, DdevProjectDetails} from '../types/DdevTypes.js';
 
@@ -12,7 +14,10 @@ export class ProjectDetailsStore {
     private _requestedThisSession = new Set<string>();
     private _versions = new Map<string, number>();
 
-    constructor(private readonly _getExecutable: () => string | null) {}
+    constructor(
+        private readonly _getExecutable: () => string | null,
+        private readonly _cancellable: Gio.Cancellable,
+    ) {}
 
     static key(project: DdevProject): string {
         return project.appRoot !== '' ? project.appRoot : project.name;
@@ -85,10 +90,11 @@ export class ProjectDetailsStore {
         const version = this.getVersion(project);
         const executable = this._getExecutable();
         const xdebugStatus = project.status === 'running'
-            ? DdevService.xdebugStatus(executable, project).catch(() => null)
+            ? DdevService.xdebugStatus(executable, project, this._cancellable)
+                .catch(() => null)
             : Promise.resolve(null);
         const request = Promise.all([
-            DdevService.describe(executable, project),
+            DdevService.describe(executable, project, this._cancellable),
             xdebugStatus,
         ]).then(([details, liveXdebugStatus]) => {
             if (liveXdebugStatus !== null) {

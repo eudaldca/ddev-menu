@@ -34,6 +34,7 @@ import {
 import {ProjectSubmenuPresentation} from './ProjectSubmenuPresentation.js';
 
 export class DdevIndicator extends PanelMenu.Button {
+    private readonly _cancellable = new Gio.Cancellable();
     private _requestId = 0;
     private _menuGeneration = 0;
     private _destroyed = false;
@@ -92,7 +93,10 @@ export class DdevIndicator extends PanelMenu.Button {
             stopAll: this._showAction('show-stop-all'),
         });
         this._motdPresentation = new MotdPresentation();
-        this._detailsStore = new ProjectDetailsStore(() => this._ddevExecutable());
+        this._detailsStore = new ProjectDetailsStore(
+            () => this._ddevExecutable(),
+            this._cancellable,
+        );
         this._projectActions = new ProjectActionController(this._detailsStore, {
             getExecutable: () => this._ddevExecutable(),
             getMenuGeneration: () => this._menuGeneration,
@@ -149,7 +153,10 @@ export class DdevIndicator extends PanelMenu.Button {
 
         let projects: DdevProject[];
         try {
-            projects = await DdevService.list(this._ddevExecutable());
+            projects = await DdevService.list(
+                this._ddevExecutable(),
+                this._cancellable,
+            );
         } catch (error) {
             if (this._destroyed || requestId !== this._requestId)
                 return;
@@ -180,6 +187,7 @@ export class DdevIndicator extends PanelMenu.Button {
 
     override destroy(): void {
         this._destroyed = true;
+        this._cancellable.cancel();
         this._requestId++;
         if (this._settingsChangedId !== 0) {
             this._settings.disconnect(this._settingsChangedId);
@@ -296,9 +304,9 @@ export class DdevIndicator extends PanelMenu.Button {
 
         try {
             if (action === 'stop')
-                await DdevService.stopAll(this._ddevExecutable());
+                await DdevService.stopAll(this._ddevExecutable(), this._cancellable);
             else
-                await DdevService.powerOff(this._ddevExecutable());
+                await DdevService.powerOff(this._ddevExecutable(), this._cancellable);
         } catch (error) {
             if (this._destroyed)
                 return;
