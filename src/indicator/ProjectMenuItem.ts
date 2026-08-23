@@ -55,7 +55,7 @@ const SHELL_MAJOR_VERSION = Number.parseInt(Config.PACKAGE_VERSION, 10);
 
 const PROJECT_STATE_PRESENTATION: Record<
     string,
-    {iconName: string; styleClass: typeof PROJECT_STATE_CLASSES[number]}
+    { iconName: string; styleClass: typeof PROJECT_STATE_CLASSES[number] }
 > = {
     paused: {
         iconName: 'media-playback-pause-symbolic',
@@ -182,6 +182,7 @@ export class ProjectMenuItem {
         visibility: ProjectMenuVisibility,
         callbacks: ProjectMenuItemCallbacks,
         lifecycleBusy: boolean,
+        lifecycleAction: DdevAction | null,
     ) {
         this.actor = new PopupMenu.PopupSubMenuMenuItem(project.name, true);
         const onAction = (callback: () => void): (() => void) => () => {
@@ -205,7 +206,7 @@ export class ProjectMenuItem {
 
         this._infoLabels = this._addProjectInfo(project, details);
         this._xdebugItem = this._createImageItem(
-            _('Loading Xdebug…'),
+            _('Enable Xdebug'),
             'applications-development-symbolic',
             onAction(() => callbacks.onToggleXdebug(this)),
             false,
@@ -223,9 +224,9 @@ export class ProjectMenuItem {
             _('Start'),
             'media-playback-start-symbolic',
             onAction(() => callbacks.onLifecycleAction(
-                    project.status === 'running' ? 'stop' : 'start',
-                    this,
-                )),
+                project.status === 'running' ? 'stop' : 'start',
+                this,
+            )),
             false,
         );
         this._restartItem = this._createImageItem(
@@ -234,7 +235,7 @@ export class ProjectMenuItem {
             onAction(() => callbacks.onLifecycleAction('restart', this)),
             false,
         );
-        this.setLifecycle(project, lifecycleBusy);
+        this.setLifecycle(project, lifecycleBusy, lifecycleAction);
 
         this.actor.menu.connect('open-state-changed', (_menu, isOpen) => {
             callbacks.onOpenStateChanged(isOpen, this);
@@ -335,7 +336,11 @@ export class ProjectMenuItem {
         }
     }
 
-    setLifecycle(project: DdevProject, busy: boolean): void {
+    setLifecycle(
+        project: DdevProject,
+        busy: boolean,
+        action: DdevAction | null = null,
+    ): void {
         const isRunning = project.status === 'running';
         const actionIconName = isRunning
             ? 'media-playback-stop-symbolic'
@@ -344,7 +349,10 @@ export class ProjectMenuItem {
             ?? PROJECT_STATE_PRESENTATION.stopped;
         const canRunAction = project.appRoot !== '' && !busy;
 
-        this._statusLabel.text = this._statusDescription(project);
+        this.actor.label.text = project.name;
+        this._statusLabel.text = action === null
+            ? this._statusDescription(project)
+            : this._actionProgress(action);
         if (this.actor.icon !== undefined) {
             this.actor.icon.icon_name = statePresentation.iconName;
             for (const styleClass of PROJECT_STATE_CLASSES)
@@ -360,7 +368,9 @@ export class ProjectMenuItem {
         this._restartItem.setSensitive(canRunAction && isRunning);
     }
 
-    setLifecycleBusy(): void {
+    setLifecycleBusy(project: DdevProject, action: DdevAction): void {
+        this.actor.label.text = project.name;
+        this._statusLabel.text = this._actionProgress(action);
         this._stateItem.setSensitive(false);
         this._restartItem.setSensitive(false);
         this._xdebugItem.setSensitive(false);
@@ -368,11 +378,10 @@ export class ProjectMenuItem {
     }
 
     setXdebug(project: DdevProject, enabled: boolean | null): void {
-        this._xdebugItem.setLabel(enabled === null
-            ? _('Loading Xdebug…')
-            : enabled
-                ? _('Disable Xdebug')
-                : _('Enable Xdebug'));
+        this._xdebugItem.setLabel(enabled
+            ? _('Disable Xdebug')
+            : _('Enable Xdebug')
+        );
         this._xdebugItem.setColor(enabled === null
             ? null
             : enabled
@@ -416,18 +425,29 @@ export class ProjectMenuItem {
 
     private _statusDescription(project: DdevProject): string {
         switch (project.status) {
-        case 'paused':
-            return _('paused');
-        case 'running':
-            return _('running');
-        case 'stopped':
-            return _('stopped');
-        case 'stopping':
-            return _('stopping');
-        case 'unknown':
-            return _('unknown');
-        default:
-            return project.statusDescription;
+            case 'paused':
+                return _('paused');
+            case 'running':
+                return _('running');
+            case 'stopped':
+                return _('stopped');
+            case 'stopping':
+                return _('stopping');
+            case 'unknown':
+                return _('unknown');
+            default:
+                return project.statusDescription;
+        }
+    }
+
+    private _actionProgress(action: DdevAction): string {
+        switch (action) {
+            case 'start':
+                return _('starting…');
+            case 'stop':
+                return _('stopping…');
+            case 'restart':
+                return _('restarting…');
         }
     }
 
@@ -473,7 +493,7 @@ export class ProjectMenuItem {
     private _createInfoItem(
         label: string,
         value: string,
-    ): {item: PopupMenu.PopupBaseMenuItem; valueLabel: St.Label} {
+    ): { item: PopupMenu.PopupBaseMenuItem; valueLabel: St.Label } {
         const item = new PopupMenu.PopupBaseMenuItem({
             reactive: false,
             can_focus: false,

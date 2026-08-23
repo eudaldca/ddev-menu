@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DDEV menu 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/eudaldca/ddev-menu/issues\n"
-"POT-Creation-Date: 2026-08-23 13:22+0200\n"
+"POT-Creation-Date: 2026-08-23 13:51+0200\n"
 "PO-Revision-Date: 2026-08-20 19:23+0200\n"
 "Last-Translator: Eudald <me@eudald.me>\n"
 "Language-Team: Spanish <me@eudald.me>\n"
@@ -52,17 +52,17 @@ msgstr "DDEV no ha devuelto los detalles del proyecto"
 msgid "DDEV executable"
 msgstr "Ejecutable DDEV"
 
-#: po/static-strings.js:4 src/extension.ts:369 src/prefs.ts:12
-#: src/indicator/DdevIndicator.ts:286 src/indicator/DdevIndicator.ts:464
-#: src/indicator/DdevIndicator.ts:490
+#: po/static-strings.js:4 src/extension.ts:381 src/prefs.ts:12
+#: src/indicator/DdevIndicator.ts:286 src/indicator/DdevIndicator.ts:466
+#: src/indicator/DdevIndicator.ts:492
 #: src/indicator/MotdNotificationPresentation.ts:28
-#: src/indicator/ProjectActionController.ts:87
-#: src/indicator/ProjectActionController.ts:156
-#: src/indicator/ProjectActionController.ts:191
+#: src/indicator/ProjectActionController.ts:91
+#: src/indicator/ProjectActionController.ts:160
+#: src/indicator/ProjectActionController.ts:195
 msgid "DDEV menu"
 msgstr "Menú DDEV"
 
-#: src/extension.ts:376
+#: src/extension.ts:388
 msgid "DDEV menu could not start"
 msgstr "No se ha podido iniciar el menú DDEV"
 
@@ -79,15 +79,16 @@ msgstr "DDEV ha devuelto una respuesta no válida"
 msgid "DDEV returned an unknown Xdebug status: {status}"
 msgstr "DDEV ha devuelto un estado de Xdebug desconocido: {status}"
 
-#: src/indicator/ProjectMenuItem.ts:444
+#: src/indicator/ProjectMenuItem.ts:465
 msgid "Database"
 msgstr "Base de datos"
 
-#: src/indicator/ProjectMenuItem.ts:374
+#: src/indicator/ProjectMenuItem.ts:384
 msgid "Disable Xdebug"
 msgstr "Desactivar Xdebug"
 
-#: src/indicator/ProjectMenuItem.ts:375
+#: src/indicator/ProjectMenuItem.ts:209 src/indicator/ProjectMenuItem.ts:382
+#: src/indicator/ProjectMenuItem.ts:385
 msgid "Enable Xdebug"
 msgstr "Activar Xdebug"
 
@@ -103,13 +104,9 @@ msgstr "Hora de la última visualización del MOTD"
 msgid "Loading DDEV projects…"
 msgstr "Cargando los proyectos DDEV…"
 
-#: src/indicator/ProjectMenuItem.ts:208 src/indicator/ProjectMenuItem.ts:372
-msgid "Loading Xdebug…"
-msgstr "Cargando Xdebug…"
-
-#: src/indicator/ProjectMenuItem.ts:333 src/indicator/ProjectMenuItem.ts:443
-#: src/indicator/ProjectMenuItem.ts:444 src/indicator/ProjectMenuItem.ts:447
-#: src/indicator/ProjectMenuItem.ts:451
+#: src/indicator/ProjectMenuItem.ts:334 src/indicator/ProjectMenuItem.ts:464
+#: src/indicator/ProjectMenuItem.ts:465 src/indicator/ProjectMenuItem.ts:468
+#: src/indicator/ProjectMenuItem.ts:472
 msgid "Loading…"
 msgstr "Cargando…"
 
@@ -133,7 +130,7 @@ msgstr "No se ha encontrado ningún proyecto de DDEV"
 msgid "No supported terminal application was found"
 msgstr "No se ha encontrado ninguna aplicación de terminal compatible"
 
-#: src/indicator/ProjectMenuItem.ts:450
+#: src/indicator/ProjectMenuItem.ts:471
 msgid "Node.js"
 msgstr "Node.js"
 
@@ -153,16 +150,16 @@ msgstr "Abrir la configuración del menú DDEV"
 msgid "Open DDEV sponsor page"
 msgstr "Abrir la página de patrocinio de DDEV"
 
-#: src/extension.ts:380
+#: src/extension.ts:392
 msgid "Open Extensions"
 msgstr "Abrir Extensiones"
 
-#: src/prefs.ts:88 src/indicator/ProjectMenuItem.ts:269
+#: src/prefs.ts:88 src/indicator/ProjectMenuItem.ts:270
 msgid "Open Mailpit"
 msgstr "Abrir Mailpit"
 
-#: src/prefs.ts:89 src/indicator/DdevIndicator.ts:385
-#: src/indicator/ProjectMenuItem.ts:215
+#: src/prefs.ts:89 src/indicator/DdevIndicator.ts:386
+#: src/indicator/ProjectMenuItem.ts:216
 msgid "Open XHGui"
 msgstr "Abrir XHGui"
 
@@ -170,19 +167,19 @@ msgstr "Abrir XHGui"
 msgid "Open XHGui when the service is running."
 msgstr "Abrir XHGui cuando el servicio esté en ejecución."
 
-#: src/prefs.ts:91 src/indicator/ProjectMenuItem.ts:295
+#: src/prefs.ts:91 src/indicator/ProjectMenuItem.ts:296
 msgid "Open in Files"
 msgstr "Abrir en Archivos"
 
-#: src/prefs.ts:90 src/indicator/ProjectMenuItem.ts:287
+#: src/prefs.ts:90 src/indicator/ProjectMenuItem.ts:288
 msgid "Open in Terminal"
 msgstr "Abrir en la terminal"
 
-#: src/indicator/DdevIndicator.ts:472
+#: src/indicator/DdevIndicator.ts:474
 msgid "Open project folder"
 msgstr "Abrir la carpeta del proyecto"
 
-#: src/prefs.ts:87 src/indicator/ProjectMenuItem.ts:258
+#: src/prefs.ts:87 src/indicator/ProjectMenuItem.ts:259
 msgid "Open site"
 msgstr "Abrir web"
 
@@ -206,7 +203,7 @@ msgstr "Abrir la raíz del proyecto en la terminal."
 msgid "Open the project root in the file manager."
 msgstr "Abrir la raíz del proyecto en el gestor de archivos."
 
-#: src/indicator/ProjectMenuItem.ts:443
+#: src/indicator/ProjectMenuItem.ts:464
 msgid "PHP"
 msgstr "PHP"
 
@@ -238,8 +235,8 @@ msgstr ""
 "Los proyectos se cargan con “ddev list --json-output”. Deja el campo vacío "
 "para buscar “ddev” en PATH."
 
-#: src/prefs.ts:85 src/indicator/ProjectMenuItem.ts:232
-#: src/indicator/ProjectMenuItem.ts:359
+#: src/prefs.ts:85 src/indicator/ProjectMenuItem.ts:233
+#: src/indicator/ProjectMenuItem.ts:367
 msgid "Restart"
 msgstr "Reiniciar"
 
@@ -296,7 +293,7 @@ msgstr "Mostrar la acción de iniciar o detener"
 msgid "Sponsor DDEV"
 msgstr "Patrocinar DDEV"
 
-#: src/indicator/ProjectMenuItem.ts:223 src/indicator/ProjectMenuItem.ts:355
+#: src/indicator/ProjectMenuItem.ts:224 src/indicator/ProjectMenuItem.ts:363
 msgid "Start"
 msgstr "Iniciar"
 
@@ -308,7 +305,7 @@ msgstr "Iniciar o detener"
 msgid "Start stopped projects or stop running projects."
 msgstr "Inicia los proyectos detenidos o detén los que están en ejecución."
 
-#: src/indicator/ProjectMenuItem.ts:355
+#: src/indicator/ProjectMenuItem.ts:363
 msgid "Stop"
 msgstr "Detener"
 
@@ -332,7 +329,7 @@ msgstr ""
 "No se ha encontrado el ejecutable de DDEV. Indica dónde está el binario en "
 "las preferencias de la extensión o instala DDEV."
 
-#: src/extension.ts:388
+#: src/extension.ts:400
 msgid "The Extensions app is not installed."
 msgstr "La aplicación Extensiones no está instalada."
 
@@ -354,15 +351,15 @@ msgstr ""
 msgid "Tip of the day"
 msgstr "Consejo del día"
 
-#: src/indicator/ProjectMenuItem.ts:439
+#: src/indicator/ProjectMenuItem.ts:460
 msgid "URL"
 msgstr "URL"
 
-#: src/indicator/DdevIndicator.ts:449
+#: src/indicator/DdevIndicator.ts:451
 msgid "Unable to describe {project}: {error}"
 msgstr "No se ha podido obtener la información de {project}: {error}"
 
-#: src/indicator/ProjectActionController.ts:153
+#: src/indicator/ProjectActionController.ts:157
 msgid "Unable to determine the Xdebug status for {project}"
 msgstr "No se ha podido determinar el estado de Xdebug para {project}"
 
@@ -370,15 +367,15 @@ msgstr "No se ha podido determinar el estado de Xdebug para {project}"
 msgid "Unable to list projects: {error}"
 msgstr "No se han podido listar los proyectos: {error}"
 
-#: src/extension.ts:387
+#: src/extension.ts:399
 msgid "Unable to open Extensions"
 msgstr "No se ha podido abrir Extensiones"
 
-#: src/indicator/DdevIndicator.ts:460
+#: src/indicator/DdevIndicator.ts:462
 msgid "Unable to open {project} in a terminal: {error}"
 msgstr "No se ha podido abrir {project} en la terminal: {error}"
 
-#: src/indicator/DdevIndicator.ts:402
+#: src/indicator/DdevIndicator.ts:404
 msgid "Unable to preload details for {project}: {error}"
 msgstr "No se han podido precargar los detalles de {project}: {error}"
 
@@ -386,27 +383,27 @@ msgstr "No se han podido precargar los detalles de {project}: {error}"
 msgid "Unable to refresh DDEV projects: {error}"
 msgstr "No se han podido actualizar los proyectos de DDEV: {error}"
 
-#: src/indicator/ProjectActionController.ts:116
+#: src/indicator/ProjectActionController.ts:120
 msgid "Unable to refresh details for {project}: {error}"
 msgstr "No se han podido actualizar los detalles de {project}: {error}"
 
-#: src/indicator/ProjectActionController.ts:217
+#: src/indicator/ProjectActionController.ts:221
 msgid "Unable to refresh {project} after {action}: {error}"
 msgstr "No se ha podido actualizar {project} después de {action}: {error}"
 
-#: src/indicator/ProjectActionController.ts:82
+#: src/indicator/ProjectActionController.ts:86
 msgid "Unable to restart {project}: {error}"
 msgstr "No se ha podido reiniciar {project}: {error}"
 
-#: src/indicator/ProjectActionController.ts:79
+#: src/indicator/ProjectActionController.ts:83
 msgid "Unable to start {project}: {error}"
 msgstr "No se ha podido iniciar {project}: {error}"
 
-#: src/indicator/ProjectActionController.ts:81
+#: src/indicator/ProjectActionController.ts:85
 msgid "Unable to stop {project}: {error}"
 msgstr "No se ha podido detener {project}: {error}"
 
-#: src/indicator/ProjectActionController.ts:188
+#: src/indicator/ProjectActionController.ts:192
 msgid "Unable to toggle Xdebug for {project}: {error}"
 msgstr "No se ha podido cambiar el estado de Xdebug para {project}: {error}"
 
@@ -414,11 +411,11 @@ msgstr "No se ha podido cambiar el estado de Xdebug para {project}: {error}"
 msgid "Unable to {action}: {error}"
 msgstr "No se ha podido {action}: {error}"
 
-#: src/indicator/ProjectMenuItem.ts:334
+#: src/indicator/ProjectMenuItem.ts:335
 msgid "Unavailable"
 msgstr "No disponible"
 
-#: src/indicator/ProjectMenuItem.ts:446
+#: src/indicator/ProjectMenuItem.ts:467
 msgid "Webserver"
 msgstr "Servidor web"
 
@@ -436,7 +433,7 @@ msgstr "ddev ha finalizado con estado {status}"
 msgid "ddev was not found in the GNOME Shell PATH"
 msgstr "No se ha encontrado ddev en el PATH de GNOME Shell"
 
-#: src/indicator/ProjectMenuItem.ts:420
+#: src/indicator/ProjectMenuItem.ts:430
 msgid "paused"
 msgstr "pausado"
 
@@ -444,26 +441,38 @@ msgstr "pausado"
 msgid "power off DDEV"
 msgstr "apagar DDEV"
 
-#: src/indicator/ProjectMenuItem.ts:422
+#: src/indicator/ProjectMenuItem.ts:451
+msgid "restarting…"
+msgstr "reiniciando…"
+
+#: src/indicator/ProjectMenuItem.ts:432
 msgid "running"
 msgstr "en ejecución"
+
+#: src/indicator/ProjectMenuItem.ts:447
+msgid "starting…"
+msgstr "iniciando…"
 
 #: src/indicator/DdevIndicator.ts:280
 msgid "stop all projects"
 msgstr "detener todos los proyectos"
 
-#: src/indicator/ProjectMenuItem.ts:424
+#: src/indicator/ProjectMenuItem.ts:434
 msgid "stopped"
 msgstr "detenido"
 
-#: src/indicator/ProjectMenuItem.ts:426
+#: src/indicator/ProjectMenuItem.ts:436
 msgid "stopping"
 msgstr "deteniéndose"
 
-#: src/indicator/ProjectMenuItem.ts:428
+#: src/indicator/ProjectMenuItem.ts:449
+msgid "stopping…"
+msgstr "deteniendo…"
+
+#: src/indicator/ProjectMenuItem.ts:438
 msgid "unknown"
 msgstr "desconocido"
 
-#: src/indicator/DdevIndicator.ts:486
+#: src/indicator/DdevIndicator.ts:488
 msgid "{action} failed: {error}"
 msgstr "No se ha podido {action}: {error}"

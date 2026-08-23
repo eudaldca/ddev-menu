@@ -22,7 +22,7 @@ type ProjectActionControllerCallbacks = {
 
 export class ProjectActionController {
     private _destroyed = false;
-    private _lifecycleActions = new Set<string>();
+    private _lifecycleActions = new Map<string, DdevAction>();
 
     constructor(
         private readonly _detailsStore: ProjectDetailsStore,
@@ -38,6 +38,10 @@ export class ProjectActionController {
         return this._lifecycleActions.has(ProjectDetailsStore.key(project));
     }
 
+    getLifecycleAction(project: DdevProject): DdevAction | null {
+        return this._lifecycleActions.get(ProjectDetailsStore.key(project)) ?? null;
+    }
+
     async runLifecycleAction(
         project: DdevProject,
         action: DdevAction,
@@ -49,9 +53,11 @@ export class ProjectActionController {
         if (this._lifecycleActions.has(key))
             return;
 
-        this._lifecycleActions.add(key);
+        this._lifecycleActions.set(key, action);
         this._callbacks.invalidateProjectListRequest();
         this._detailsStore.invalidateRequests(project);
+        if (this._isCurrentMenu(menuGeneration))
+            view.setXdebugPending();
 
         await AsyncUtils.nextIdle();
         if (this._destroyed) {
@@ -60,7 +66,7 @@ export class ProjectActionController {
         }
 
         if (this._isCurrentMenu(menuGeneration))
-            view.setLifecycleBusy();
+            view.setLifecycleBusy(project, action);
 
         try {
             await DdevService.runAction(this._callbacks.getExecutable(), project, action);

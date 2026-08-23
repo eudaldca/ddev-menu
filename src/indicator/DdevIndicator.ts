@@ -354,6 +354,7 @@ export class DdevIndicator extends PanelMenu.Button {
             xdebug: this._showAction('show-xdebug'),
         };
         const cachedDetails = this._detailsStore?.get(project);
+        const lifecycleAction = this._projectActions?.getLifecycleAction(project) ?? null;
         const menuGeneration = this._menuGeneration;
         let detailsRequested = false;
         const view = new ProjectMenuItem(
@@ -388,8 +389,8 @@ export class DdevIndicator extends PanelMenu.Button {
                     void this._projectActions?.toggleXdebug(project, projectView);
                 },
             },
-            this._globalActionRunning
-                || (this._projectActions?.isLifecycleActionRunning(project) ?? false),
+            this._globalActionRunning || lifecycleAction !== null,
+            lifecycleAction,
         );
 
         return view.actor;
