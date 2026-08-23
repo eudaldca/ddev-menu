@@ -29,6 +29,34 @@ export default class DdevMenuPreferences extends ExtensionPreferences {
         });
         group.add(binaryRow);
 
+        const appearanceGroup = new Adw.PreferencesGroup({
+            title: _('Appearance'),
+        });
+        page.add(appearanceGroup);
+
+        const iconStyles = ['color', 'monochrome'] as const;
+        const configuredIconStyle = settings.get_string('menu-icon-style');
+        const configuredIconStyleIndex = iconStyles.indexOf(
+            configuredIconStyle as typeof iconStyles[number],
+        );
+        const iconStyleRow = new Adw.ComboRow({
+            model: Gtk.StringList.new([
+                _('Color'),
+                _('Monochrome'),
+            ]),
+            selected: configuredIconStyleIndex === -1
+                ? 0
+                : configuredIconStyleIndex,
+            subtitle: _('Choose the menu bar icon style.'),
+            title: _('Menu bar icon'),
+        });
+        iconStyleRow.connect('notify::selected', () => {
+            const iconStyle = iconStyles[iconStyleRow.selected];
+            if (iconStyle !== undefined)
+                settings.set_string('menu-icon-style', iconStyle);
+        });
+        appearanceGroup.add(iconStyleRow);
+
         const headerGroup = new Adw.PreferencesGroup({
             title: _('Menu header'),
         });

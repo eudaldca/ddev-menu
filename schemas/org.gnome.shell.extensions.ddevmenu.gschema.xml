@@ -6,6 +6,11 @@
       <summary>DDEV executable</summary>
       <description>An executable path that overrides looking up ddev in PATH. An empty value uses PATH.</description>
     </key>
+    <key name="menu-icon-style" type="s">
+      <default>'color'</default>
+      <summary>Menu bar icon</summary>
+      <description>Choose whether the menu bar uses the color or monochrome DDEV icon.</description>
+    </key>
     <key name="show-sponsorship" type="b">
       <default>true</default>
       <summary>Show sponsorship button</summary>

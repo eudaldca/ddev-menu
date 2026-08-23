@@ -8,6 +8,8 @@ const metadata = [
 const schema = [
     _('DDEV executable'),
     _('An executable path that overrides looking up ddev in PATH. An empty value uses PATH.'),
+    _('Menu bar icon'),
+    _('Choose whether the menu bar uses the color or monochrome DDEV icon.'),
     _('Show sponsorship button'),
     _('Show the DDEV sponsorship link and appreciation message.'),
     _('Show the stop all projects button'),

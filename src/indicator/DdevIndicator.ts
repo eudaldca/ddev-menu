@@ -49,6 +49,7 @@ export class DdevIndicator extends PanelMenu.Button {
     private _motdPresentation: MotdPresentation | undefined;
     private _submenuPresentation: ProjectSubmenuPresentation | undefined;
     private _globalActionRunning = false;
+    private _icon: St.Icon | undefined;
 
     private get _popupMenu(): PopupMenu.PopupMenu {
         return this.menu as PopupMenu.PopupMenu;
@@ -56,19 +57,6 @@ export class DdevIndicator extends PanelMenu.Button {
 
     override _init(): void {
         super._init(0.0, _('DDEV projects'));
-
-        const extension = Extension.lookupByURL(import.meta.url);
-        const iconFile = extension?.dir
-            .get_child('icons')
-            .get_child('ddev-mark.svg');
-
-        this.add_child(new St.Icon({
-            gicon: iconFile !== undefined
-                ? Gio.FileIcon.new(iconFile)
-                : Gio.icon_new_for_string('network-server-symbolic'),
-            style_class: 'system-status-icon',
-        }));
-
         this._showMessage(_('Open the menu to load DDEV projects'));
     }
 
@@ -79,6 +67,12 @@ export class DdevIndicator extends PanelMenu.Button {
         onMotdRefreshRequested: () => void,
     ): void {
         this._settings = settings;
+        this._icon = new St.Icon({
+            gicon: this._iconForFile('ddev-mark.svg'),
+            style_class: 'system-status-icon',
+        });
+        this.add_child(this._icon);
+        this._syncIcon();
         this._openPreferences = openPreferences;
         this._onProjectAction = onProjectAction;
         this._onMotdRefreshRequested = onMotdRefreshRequested;
@@ -202,6 +196,7 @@ export class DdevIndicator extends PanelMenu.Button {
         this._motdPresentation = undefined;
         this._submenuPresentation?.destroy();
         this._submenuPresentation = undefined;
+        this._icon = undefined;
         super.destroy();
     }
 
@@ -210,6 +205,11 @@ export class DdevIndicator extends PanelMenu.Button {
     }
 
     private _onSettingChanged(key: string): void {
+        if (key === 'menu-icon-style') {
+            this._syncIcon();
+            return;
+        }
+
         if (key === 'show-stop-all') {
             this._headerPresentation?.setStopAllVisible(this._showAction(key));
             return;
@@ -236,6 +236,23 @@ export class DdevIndicator extends PanelMenu.Button {
 
         if (key.startsWith('show-') && this._projects !== null)
             this._showProjects(this._projects);
+    }
+
+    private _syncIcon(): void {
+        const icon = this._icon;
+        if (icon === undefined)
+            return;
+
+        const isMonochrome = this._settings.get_string('menu-icon-style') === 'monochrome';
+        icon.gicon = this._iconForFile(isMonochrome ? 'ddev-symbolic.svg' : 'ddev-mark.svg');
+    }
+
+    private _iconForFile(filename: string): Gio.Icon {
+        const extension = Extension.lookupByURL(import.meta.url);
+        if (extension === null)
+            return Gio.icon_new_for_string('network-server-symbolic');
+
+        return Gio.FileIcon.new(extension.dir.get_child('icons').get_child(filename));
     }
 
     private _showAction(key: string): boolean {
