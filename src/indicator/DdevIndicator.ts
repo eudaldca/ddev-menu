@@ -43,7 +43,7 @@ export class DdevIndicator extends PanelMenu.Button {
     private _settings!: Gio.Settings;
     private _settingsChangedId = 0;
     private _openPreferences: (() => void) | null = null;
-    private _onMotdDismissed: (() => void) | null = null;
+    private _onProjectAction: (() => void) | null = null;
     private _onMotdRefreshRequested: (() => void) | null = null;
     private _headerPresentation: DdevMenuHeaderPresentation | undefined;
     private _motdPresentation: MotdPresentation | undefined;
@@ -75,12 +75,12 @@ export class DdevIndicator extends PanelMenu.Button {
     initialize(
         settings: Gio.Settings,
         openPreferences: () => void,
-        onMotdDismissed: () => void,
+        onProjectAction: () => void,
         onMotdRefreshRequested: () => void,
     ): void {
         this._settings = settings;
         this._openPreferences = openPreferences;
-        this._onMotdDismissed = onMotdDismissed;
+        this._onProjectAction = onProjectAction;
         this._onMotdRefreshRequested = onMotdRefreshRequested;
         this._headerPresentation = new DdevMenuHeaderPresentation({
             onGlobalAction: action => void this._runGlobalAction(action),
@@ -188,7 +188,7 @@ export class DdevIndicator extends PanelMenu.Button {
             this._settingsChangedId = 0;
         }
         this._openPreferences = null;
-        this._onMotdDismissed = null;
+        this._onProjectAction = null;
         this._onMotdRefreshRequested = null;
         this._projectActions?.destroy();
         this._projectActions = undefined;
@@ -361,7 +361,7 @@ export class DdevIndicator extends PanelMenu.Button {
             cachedDetails ?? null,
             visibility,
             {
-                onAction: () => this._onMotdDismissed?.(),
+                onAction: () => this._onProjectAction?.(),
                 onLifecycleAction: (action, projectView) => {
                     void this._projectActions?.runLifecycleAction(
                         project,

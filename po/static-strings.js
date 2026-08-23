@@ -13,7 +13,7 @@ const schema = [
     _('MOTD'),
     _('Choose how the message of the day is displayed.'),
     _('Last MOTD display time'),
-    _('The Unix timestamp when the MOTD banner was last shown.'),
+    _('The Unix timestamp when the MOTD was last presented.'),
     _('Show the start or stop action'),
     _('Show the restart action'),
     _('Show the Xdebug action'),

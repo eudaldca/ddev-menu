@@ -3,6 +3,7 @@ src/extension.ts
 src/prefs.ts
 src/indicator/DdevIndicator.ts
 src/indicator/DdevMenuHeaderPresentation.ts
+src/indicator/MotdNotificationPresentation.ts
 src/indicator/ProjectActionController.ts
 src/indicator/ProjectMenuItem.ts
 src/services/DesktopLauncher.ts

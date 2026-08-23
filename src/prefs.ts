@@ -46,13 +46,23 @@ export default class DdevMenuPreferences extends ExtensionPreferences {
         );
         headerGroup.add(sponsorshipRow);
 
-        const motdModes = ['banner', 'off'] as const;
+        const motdModes = [
+            'banner',
+            'notification',
+            'temporary-notification',
+            'off',
+        ] as const;
         const configuredMotdMode = settings.get_string('motd-mode');
         const configuredMotdModeIndex = motdModes.indexOf(
             configuredMotdMode as typeof motdModes[number],
         );
         const motdRow = new Adw.ComboRow({
-            model: Gtk.StringList.new([_('Banner'), _('Off')]),
+            model: Gtk.StringList.new([
+                _('Banner'),
+                _('Notification'),
+                _('Temporary notification'),
+                _('Off'),
+            ]),
             selected: configuredMotdModeIndex === -1 ? 0 : configuredMotdModeIndex,
             subtitle: _('Choose how the message of the day is displayed.'),
             title: _('MOTD'),

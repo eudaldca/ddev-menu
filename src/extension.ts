@@ -13,6 +13,8 @@ import {
     DdevIndicator,
     RegisteredDdevIndicator,
 } from './indicator/DdevIndicator.js';
+import {MotdNotificationPresentation}
+    from './indicator/MotdNotificationPresentation.js';
 import {DdevService} from './services/DdevService.js';
 import {MotdService} from './services/MotdService.js';
 import {
@@ -21,6 +23,8 @@ import {
 } from './services/SponsorshipService.js';
 import {DdevExecutable} from './utils/DdevExecutable.js';
 
+type MotdMode = 'banner' | 'notification' | 'temporary-notification' | 'off';
+
 export default class DdevMenuExtension extends Extension {
     private _ddevConfigDirectory: string | undefined;
     private _ddevConfigDirectoryCancellable: Gio.Cancellable | undefined;
@@ -28,6 +32,9 @@ export default class DdevMenuExtension extends Extension {
     private _indicator: DdevIndicator | undefined;
     private _motdCancellable: Gio.Cancellable | undefined;
     private _motdIntervalHours = 20;
+    private _motdMessage = '';
+    private _motdNotificationPresentation: MotdNotificationPresentation | undefined;
+    private _motdNotificationRequested = false;
     private _motdPresented = false;
     private _motdTimerId = 0;
     private _motdVisible = false;
@@ -48,10 +55,11 @@ export default class DdevMenuExtension extends Extension {
         }
 
         this._indicator = new RegisteredDdevIndicator();
+        this._motdNotificationPresentation = new MotdNotificationPresentation();
         this._indicator.initialize(
             this._settings,
             () => this.openPreferences(),
-            () => this._dismissMotd(),
+            () => this._handleProjectAction(),
             () => this._tryShowMotd(),
         );
         Main.panel.addToStatusArea(this.uuid, this._indicator);
@@ -84,8 +92,12 @@ export default class DdevMenuExtension extends Extension {
         this._motdCancellable?.cancel();
         this._motdCancellable = undefined;
         this._clearMotdTimer();
+        this._motdMessage = '';
+        this._motdNotificationRequested = false;
         this._motdPresented = false;
         this._motdVisible = false;
+        this._motdNotificationPresentation?.destroy();
+        this._motdNotificationPresentation = undefined;
         this._startupErrorSource?.destroy(
             MessageTray.NotificationDestroyedReason.SOURCE_CLOSED,
         );
@@ -135,7 +147,7 @@ export default class DdevMenuExtension extends Extension {
             });
     }
 
-    private _syncMotd(): void {
+    private _syncMotd(notificationRequested = false): void {
         const settings = this._settings;
         const indicator = this._indicator;
         if (settings === undefined || indicator === undefined)
@@ -144,10 +156,13 @@ export default class DdevMenuExtension extends Extension {
         this._motdCancellable?.cancel();
         this._motdCancellable = undefined;
         this._clearMotdTimer();
+        this._motdMessage = '';
+        this._motdNotificationRequested = notificationRequested;
         this._motdPresented = false;
         this._motdVisible = false;
         indicator.setMotdMessage('');
-        if (settings.get_string('motd-mode') !== 'banner')
+        const mode = this._getMotdMode(settings);
+        if (mode === 'off')
             return;
 
         const executable = DdevExecutable.find(settings);
@@ -173,25 +188,47 @@ export default class DdevMenuExtension extends Extension {
             const intervalSeconds = this._motdIntervalHours * 3600;
             const elapsedSeconds = now - lastShown;
             if (lastShown > 0 && elapsedSeconds <= intervalSeconds) {
+                this._motdNotificationRequested = false;
                 this._scheduleMotdSync(intervalSeconds - elapsedSeconds);
                 return;
             }
 
-            this._motdVisible = true;
-            indicator.setMotdMessage(message);
-            if (indicator.isMenuOpen())
-                this._markMotdPresented();
+            if (mode === 'banner') {
+                this._motdVisible = true;
+                indicator.setMotdMessage(message);
+                if (indicator.isMenuOpen())
+                    this._markMotdPresented();
+            } else if (this._isNotificationMode(mode)) {
+                this._motdMessage = message;
+                if (this._motdNotificationRequested)
+                    this._sendMotdNotification(mode);
+            }
         });
     }
 
-    private _dismissMotd(): void {
+    private _handleProjectAction(): void {
+        const settings = this._settings;
+        if (settings === undefined)
+            return;
+
+        const mode = this._getMotdMode(settings);
+        if (this._isNotificationMode(mode)) {
+            if (this._motdMessage !== '') {
+                this._sendMotdNotification(mode);
+            } else if (this._motdCancellable !== undefined) {
+                this._motdNotificationRequested = true;
+            } else {
+                this._syncMotd(true);
+            }
+            return;
+        }
+
         if (!this._motdVisible)
             return;
 
         this._motdVisible = false;
         this._indicator?.setMotdMessage('');
-        const settings = this._settings;
-        if (settings === undefined || settings.get_string('motd-mode') !== 'banner')
+        if (mode !== 'banner')
             return;
 
         const elapsedSeconds = this._currentTimestamp()
@@ -202,6 +239,10 @@ export default class DdevMenuExtension extends Extension {
     }
 
     private _tryShowMotd(): void {
+        const settings = this._settings;
+        if (settings === undefined || this._getMotdMode(settings) !== 'banner')
+            return;
+
         if (this._motdVisible) {
             this._markMotdPresented();
             return;
@@ -213,12 +254,40 @@ export default class DdevMenuExtension extends Extension {
         this._syncMotd();
     }
 
+    private _sendMotdNotification(mode: MotdMode): void {
+        const settings = this._settings;
+        if (settings === undefined || this._motdMessage === '')
+            return;
+
+        this._motdNotificationPresentation?.show(
+            this._motdMessage,
+            mode === 'temporary-notification',
+        );
+        settings.set_int64('motd-last-shown', this._currentTimestamp());
+        this._motdMessage = '';
+        this._motdNotificationRequested = false;
+        this._scheduleMotdSync(this._motdIntervalHours * 3600);
+    }
+
+    private _isNotificationMode(mode: MotdMode): boolean {
+        return mode === 'notification' || mode === 'temporary-notification';
+    }
+
+    private _getMotdMode(settings: Gio.Settings): MotdMode {
+        const mode = settings.get_string('motd-mode');
+        if (mode === 'off' || mode === 'banner'
+            || mode === 'notification' || mode === 'temporary-notification')
+            return mode;
+
+        return 'banner';
+    }
+
     private _markMotdPresented(): void {
         if (!this._motdVisible || this._motdPresented)
             return;
 
         const settings = this._settings;
-        if (settings === undefined || settings.get_string('motd-mode') !== 'banner')
+        if (settings === undefined || this._getMotdMode(settings) !== 'banner')
             return;
 
         settings.set_int64('motd-last-shown', this._currentTimestamp());
