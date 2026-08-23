@@ -7,8 +7,9 @@ STYLESHEET_OUTPUTS=resources/css/stylesheet.css resources/css/stylesheet-light.c
 ICON_SOURCES=$(wildcard resources/icons/*.svg)
 PO_FILES=$(wildcard po/*.po)
 MO_FILES=$(patsubst po/%.po,dist/locale/%/LC_MESSAGES/$(NAME).mo,$(PO_FILES))
+SCHEMA_SOURCE=schemas/org.gnome.shell.extensions.ddevmenu.gschema.xml
 
-.PHONY: all pack install clean pot
+.PHONY: all pack install clean pot $(NAME).zip
 
 all: dist/extension.js dist/prefs.js dist/schemas/gschemas.compiled $(MO_FILES)
 
@@ -21,7 +22,7 @@ node_modules/.package-lock.json: package.json
 dist/extension.js dist/prefs.js $(STYLESHEET_OUTPUTS): node_modules/.package-lock.json $(TS_SOURCES) $(STYLESHEET_SOURCES)
 	npm run build
 
-dist/schemas/gschemas.compiled: schemas/org.gnome.shell.extensions.ddevmenu.gschema.xml Makefile
+dist/schemas/gschemas.compiled: $(SCHEMA_SOURCE) Makefile
 	@mkdir -p dist/schemas
 	cp $< dist/schemas/
 	glib-compile-schemas --strict dist/schemas
@@ -39,13 +40,29 @@ po/$(NAME).pot: $(TS_SOURCES) po/static-strings.js po/POTFILES.in Makefile
 
 pot: po/$(NAME).pot
 
-$(NAME).zip: dist/extension.js dist/prefs.js dist/schemas/gschemas.compiled $(MO_FILES) metadata.json $(STYLESHEET_OUTPUTS) $(ICON_SOURCES) Makefile
-	@cp metadata.json dist/
-	@cp resources/css/stylesheet.css dist/stylesheet.css
-	@cp resources/css/stylesheet-light.css dist/stylesheet-light.css
-	@cp resources/css/stylesheet-dark.css dist/stylesheet-dark.css
-	@cp -r resources/icons dist/
-	@(cd dist && zip ../$(NAME).zip -9r .)
+$(NAME).zip: node_modules/.package-lock.json $(TS_SOURCES) $(STYLESHEET_SOURCES) $(SCHEMA_SOURCE) $(PO_FILES) metadata.json $(ICON_SOURCES) Makefile
+	@set -eu; \
+	PACKAGE_DIR="$$(mktemp -d)"; \
+	STAGE_DIR="$$PACKAGE_DIR/stage"; \
+	trap 'rm -rf "$$PACKAGE_DIR"' 0 1 2 15; \
+	mkdir -p "$$STAGE_DIR/icons" "$$STAGE_DIR/schemas"; \
+	./node_modules/.bin/tsc --outDir "$$STAGE_DIR"; \
+	./node_modules/.bin/sass --no-source-map resources/css/stylesheet.scss "$$STAGE_DIR/stylesheet.css"; \
+	./node_modules/.bin/sass --no-source-map resources/css/stylesheet.scss "$$STAGE_DIR/stylesheet-light.css"; \
+	./node_modules/.bin/sass --no-source-map resources/css/stylesheet-dark.scss "$$STAGE_DIR/stylesheet-dark.css"; \
+	cp metadata.json "$$STAGE_DIR/"; \
+	cp $(ICON_SOURCES) "$$STAGE_DIR/icons/"; \
+	cp $(SCHEMA_SOURCE) "$$STAGE_DIR/schemas/"; \
+	glib-compile-schemas --strict "$$STAGE_DIR/schemas"; \
+	for PO_FILE in $(PO_FILES); do \
+		LOCALE_NAME="$${PO_FILE#po/}"; \
+		LOCALE_NAME="$${LOCALE_NAME%.po}"; \
+		LOCALE_DIR="$$STAGE_DIR/locale/$$LOCALE_NAME/LC_MESSAGES"; \
+		mkdir -p "$$LOCALE_DIR"; \
+		msgfmt --check --output-file="$$LOCALE_DIR/$(NAME).mo" "$$PO_FILE"; \
+	done; \
+	(cd "$$STAGE_DIR" && zip -9r "$$PACKAGE_DIR/$(NAME).zip" .); \
+	mv "$$PACKAGE_DIR/$(NAME).zip" "$(CURDIR)/$(NAME).zip"
 
 pack: $(NAME).zip
 
