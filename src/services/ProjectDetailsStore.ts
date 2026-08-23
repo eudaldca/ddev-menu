@@ -22,7 +22,7 @@ export class ProjectDetailsStore {
     private _versions = new Map<string, number>();
 
     constructor(
-        private readonly _getExecutable: () => string | null,
+        private readonly _ddev: DdevService,
         private readonly _cancellable: Gio.Cancellable,
     ) {}
 
@@ -132,8 +132,7 @@ export class ProjectDetailsStore {
         const xdebugStatus = project.status === 'running'
             ? this._runOperation(async () => {
                 this._throwIfRequestIsStale(project, version);
-                return DdevService.xdebugStatus(
-                    this._getExecutable(),
+                return this._ddev.xdebugStatus(
                     project,
                     this._cancellable,
                 );
@@ -142,8 +141,7 @@ export class ProjectDetailsStore {
         const request = Promise.all([
             this._runOperation(async () => {
                 this._throwIfRequestIsStale(project, version);
-                return DdevService.describe(
-                    this._getExecutable(),
+                return this._ddev.describe(
                     project,
                     this._cancellable,
                 );

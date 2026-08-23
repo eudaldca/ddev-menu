@@ -40,6 +40,7 @@ export class DdevIndicator extends PanelMenu.Button {
     private _destroyed = false;
     private _projects: DdevProject[] | null = null;
     private _detailsStore: ProjectDetailsStore | undefined;
+    private _ddev!: DdevService;
     private _projectActions: ProjectActionController | undefined;
     private _settings!: Gio.Settings;
     private _settingsChangedId = 0;
@@ -63,11 +64,13 @@ export class DdevIndicator extends PanelMenu.Button {
 
     initialize(
         settings: Gio.Settings,
+        ddev: DdevService,
         openPreferences: () => void,
         onProjectAction: () => void,
         onMotdRefreshRequested: () => void,
     ): void {
         this._settings = settings;
+        this._ddev = ddev;
         this._icon = new St.Icon({
             gicon: this._iconForFile('ddev-mark.svg'),
             style_class: 'system-status-icon',
@@ -94,11 +97,10 @@ export class DdevIndicator extends PanelMenu.Button {
         });
         this._motdPresentation = new MotdPresentation();
         this._detailsStore = new ProjectDetailsStore(
-            () => this._ddevExecutable(),
+            this._ddev,
             this._cancellable,
         );
-        this._projectActions = new ProjectActionController(this._detailsStore, {
-            getExecutable: () => this._ddevExecutable(),
+        this._projectActions = new ProjectActionController(this._ddev, this._detailsStore, {
             getMenuGeneration: () => this._menuGeneration,
             invalidateProjectListRequest: () => this._requestId++,
             onProjectsRefreshed: projects => {
@@ -161,10 +163,7 @@ export class DdevIndicator extends PanelMenu.Button {
 
         let projects: DdevProject[];
         try {
-            projects = await DdevService.list(
-                executable,
-                this._cancellable,
-            );
+            projects = await this._ddev.list(this._cancellable);
         } catch (error) {
             if (this._destroyed || requestId !== this._requestId)
                 return;
@@ -312,9 +311,9 @@ export class DdevIndicator extends PanelMenu.Button {
 
         try {
             if (action === 'stop')
-                await DdevService.stopAll(this._ddevExecutable(), this._cancellable);
+                await this._ddev.stopAll(this._cancellable);
             else
-                await DdevService.powerOff(this._ddevExecutable(), this._cancellable);
+                await this._ddev.powerOff(this._cancellable);
         } catch (error) {
             if (this._destroyed)
                 return;

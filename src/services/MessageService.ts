@@ -1,16 +1,17 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-import {SubprocessUtils} from '../utils/SubprocessUtils.js';
+import {DdevCommandRunner} from './DdevCommandRunner.js';
 
 export abstract class MessageService {
-    private static readonly COMMAND_TIMEOUT_SECONDS = 5 * 60;
-
     protected abstract readonly cacheFileName: string;
     protected abstract readonly fallbackMessage: string;
     protected abstract readonly remoteDataType: string;
 
-    constructor(protected readonly configDirectory: string) {}
+    constructor(
+        protected readonly configDirectory: string,
+        private readonly _runner: DdevCommandRunner,
+    ) {}
 
     protected abstract extractMessage(
         data: Record<string, unknown>,
@@ -25,13 +26,11 @@ export abstract class MessageService {
     }
 
     async getMessage(
-        executable: string,
         cancellable: Gio.Cancellable,
     ): Promise<string> {
         try {
             const cachePath = this.cachePath();
             return await this._loadMessage(
-                executable,
                 ['utility', 'gob-decode', cachePath],
                 cancellable,
             );
@@ -42,7 +41,6 @@ export abstract class MessageService {
 
         try {
             return await this._loadMessage(
-                executable,
                 ['utility', 'remote-data', `--type=${this.remoteDataType}`],
                 cancellable,
             );
@@ -52,11 +50,10 @@ export abstract class MessageService {
     }
 
     private async _loadMessage(
-        executable: string,
         args: string[],
         cancellable: Gio.Cancellable,
     ): Promise<string> {
-        const stdout = await this.runCommand(executable, args, cancellable);
+        const stdout = await this.runCommand(args, cancellable);
         const json = stdout.trim();
         if (json === '')
             throw new Error('DDEV returned no message data');
@@ -76,33 +73,9 @@ export abstract class MessageService {
     }
 
     protected runCommand(
-        executable: string,
         args: string[],
         cancellable: Gio.Cancellable,
     ): Promise<string> {
-        let process: Gio.Subprocess;
-        try {
-            process = Gio.Subprocess.new(
-                [executable, ...args],
-                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
-            );
-        } catch (error) {
-            return Promise.reject(error);
-        }
-
-        return SubprocessUtils.communicateUtf8(
-            process,
-            cancellable,
-            MessageService.COMMAND_TIMEOUT_SECONDS,
-            'DDEV command timed out',
-        ).then(([stdout, stderr]) => {
-            if (!process.get_successful()) {
-                const message = stderr?.trim() || stdout?.trim()
-                    || `ddev exited with status ${process.get_exit_status()}`;
-                throw new Error(message);
-            }
-
-            return stdout ?? '';
-        });
+        return this._runner.run(args, {cancellable});
     }
 }

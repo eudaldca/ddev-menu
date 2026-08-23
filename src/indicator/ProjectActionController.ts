@@ -16,7 +16,6 @@ import {formatMessage} from '../utils/FormatMessage.js';
 import {ProjectMenuItem} from './ProjectMenuItem.js';
 
 type ProjectActionControllerCallbacks = {
-    getExecutable: () => string | null;
     getMenuGeneration: () => number;
     invalidateProjectListRequest: () => void;
     onProjectsRefreshed: (projects: DdevProject[]) => void;
@@ -29,6 +28,7 @@ export class ProjectActionController {
     private _xdebugToggles = new Set<string>();
 
     constructor(
+        private readonly _ddev: DdevService,
         private readonly _detailsStore: ProjectDetailsStore,
         private readonly _callbacks: ProjectActionControllerCallbacks,
     ) {}
@@ -75,8 +75,7 @@ export class ProjectActionController {
             view.setLifecycleBusy(project, action);
 
         try {
-            await DdevService.runAction(
-                this._callbacks.getExecutable(),
+            await this._ddev.runAction(
                 project,
                 action,
                 this._cancellable,
@@ -190,8 +189,7 @@ export class ProjectActionController {
                 view.setXdebugPending();
 
             try {
-                await DdevService.setXdebug(
-                    this._callbacks.getExecutable(),
+                await this._ddev.setXdebug(
                     project,
                     enable,
                     this._cancellable,
@@ -241,10 +239,7 @@ export class ProjectActionController {
         key: string,
     ): Promise<void> {
         try {
-            const projects = await DdevService.list(
-                this._callbacks.getExecutable(),
-                this._cancellable,
-            );
+            const projects = await this._ddev.list(this._cancellable);
             if (this._destroyed)
                 return;
 

@@ -9,44 +9,14 @@ import type {
     JsonObject,
 } from '../types/DdevTypes.js';
 import {formatMessage} from '../utils/FormatMessage.js';
-import {SubprocessUtils} from '../utils/SubprocessUtils.js';
+import {DdevCommandRunner} from './DdevCommandRunner.js';
 
 export class DdevService {
-    private static readonly COMMAND_TIMEOUT_SECONDS = 5 * 60;
+    constructor(private readonly _runner: DdevCommandRunner) {}
 
-    private constructor() {}
-
-    static globalConfigDirectory(
-        executable: string | null,
-        cancellable: Gio.Cancellable,
-    ): Promise<string> {
-        if (executable === null) {
-            return Promise.reject(new Error(
-                _('ddev was not found in the GNOME Shell PATH'),
-            ));
-        }
-
-        let process: Gio.Subprocess;
-        try {
-            process = Gio.Subprocess.new(
-                [executable, 'version'],
-                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
-            );
-        } catch (error) {
-            return Promise.reject(error);
-        }
-
-        return this.communicate(process, cancellable).then(([stdout, stderr]) => {
-            if (!process.get_successful()) {
-                throw this.commandError(
-                    stdout,
-                    stderr,
-                    process.get_exit_status(),
-                );
-            }
-
-            const match = /^[ \t]*global-ddev-dir[ \t]+(.+?)[ \t]*$/m
-                .exec(stdout ?? '');
+    globalConfigDirectory(cancellable?: Gio.Cancellable): Promise<string> {
+        return this._runner.run(['version'], {cancellable}).then(stdout => {
+            const match = /^[ \t]*global-ddev-dir[ \t]+(.+?)[ \t]*$/m.exec(stdout);
             const configDirectory = match?.[1].trim();
             if (configDirectory === undefined
                 || configDirectory === ''
@@ -60,60 +30,25 @@ export class DdevService {
         });
     }
 
-    static list(
-        executable: string | null,
-        cancellable: Gio.Cancellable,
-    ): Promise<DdevProject[]> {
-        if (executable === null) {
-            return Promise.reject(new Error(_('ddev was not found in the GNOME Shell PATH')));
-        }
-
-        let process: Gio.Subprocess;
-        try {
-            process = Gio.Subprocess.new(
-                [executable, 'list', '--json-output'],
-                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
-            );
-        } catch (error) {
-            return Promise.reject(error);
-        }
-
-        return this.communicate(process, cancellable).then(([stdout, stderr]) => {
-            if (!process.get_successful()) {
-                throw this.commandError(
-                    stdout,
-                    stderr,
-                    process.get_exit_status(),
-                );
-            }
-
-            return this.parseProjects(stdout ?? '');
-        });
+    async list(cancellable?: Gio.Cancellable): Promise<DdevProject[]> {
+        return this.parseProjects(await this._runner.run(
+            ['list', '--json-output'],
+            {cancellable},
+        ));
     }
 
-    static stopAll(
-        executable: string | null,
-        cancellable: Gio.Cancellable,
-    ): Promise<void> {
-        return this.runGlobalCommand(executable, ['stop', '--all'], cancellable);
+    async stopAll(cancellable?: Gio.Cancellable): Promise<void> {
+        await this.runGlobalCommand(['stop', '--all'], cancellable);
     }
 
-    static powerOff(
-        executable: string | null,
-        cancellable: Gio.Cancellable,
-    ): Promise<void> {
-        return this.runGlobalCommand(executable, ['poweroff'], cancellable);
+    async powerOff(cancellable?: Gio.Cancellable): Promise<void> {
+        await this.runGlobalCommand(['poweroff'], cancellable);
     }
 
-    static describe(
-        executable: string | null,
+    async describe(
         project: DdevProject,
-        cancellable: Gio.Cancellable,
+        cancellable?: Gio.Cancellable,
     ): Promise<DdevProjectDetails> {
-        if (executable === null) {
-            return Promise.reject(new Error(_('ddev was not found in the GNOME Shell PATH')));
-        }
-
         if (project.appRoot === '') {
             return Promise.reject(new Error(
                 formatMessage(
@@ -123,62 +58,37 @@ export class DdevService {
             ));
         }
 
-        let process: Gio.Subprocess;
-        try {
-            const launcher = new Gio.SubprocessLauncher({
-                flags: Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
-            });
-            launcher.set_cwd(project.appRoot);
-            process = launcher.spawnv([executable, 'describe', '--json-output']);
-        } catch (error) {
-            return Promise.reject(error);
-        }
-
-        return this.communicate(process, cancellable).then(([stdout, stderr]) => {
-            if (!process.get_successful()) {
-                throw this.commandError(
-                    stdout,
-                    stderr,
-                    process.get_exit_status(),
-                );
-            }
-
-            return this.parseProjectDetails(stdout ?? '');
-        });
+        const stdout = await this._runner.run(
+            ['describe', '--json-output'],
+            {cancellable, cwd: project.appRoot},
+        );
+        return this.parseProjectDetails(stdout);
     }
 
-    static async runAction(
-        executable: string | null,
+    async runAction(
         project: DdevProject,
         action: DdevAction,
-        cancellable: Gio.Cancellable,
+        cancellable?: Gio.Cancellable,
     ): Promise<void> {
-        await this.runProjectCommand(executable, project, [action], cancellable);
+        await this.runProjectCommand(project, [action], cancellable);
     }
 
-    static async setXdebug(
-        executable: string | null,
+    async setXdebug(
         project: DdevProject,
         enable: boolean,
-        cancellable: Gio.Cancellable,
+        cancellable?: Gio.Cancellable,
     ): Promise<void> {
-        await this.runProjectCommand(executable, project, [
+        await this.runProjectCommand(project, [
             'xdebug',
             enable ? 'on' : 'off',
         ], cancellable);
     }
 
-    static async xdebugStatus(
-        executable: string | null,
+    async xdebugStatus(
         project: DdevProject,
-        cancellable: Gio.Cancellable,
+        cancellable?: Gio.Cancellable,
     ): Promise<boolean> {
-        const output = await this.runProjectCommand(
-            executable,
-            project,
-            ['xdebug', 'status'],
-            cancellable,
-        );
+        const output = await this.runProjectCommand(project, ['xdebug', 'status'], cancellable);
         const status = output.trim().toLowerCase();
         if (status.includes('disabled'))
             return false;
@@ -191,16 +101,11 @@ export class DdevService {
         ));
     }
 
-    private static runProjectCommand(
-        executable: string | null,
+    private runProjectCommand(
         project: DdevProject,
         args: string[],
-        cancellable: Gio.Cancellable,
+        cancellable?: Gio.Cancellable,
     ): Promise<string> {
-        if (executable === null) {
-            return Promise.reject(new Error(_('ddev was not found in the GNOME Shell PATH')));
-        }
-
         if (project.appRoot === '') {
             return Promise.reject(new Error(
                 formatMessage(
@@ -210,73 +115,21 @@ export class DdevService {
             ));
         }
 
-        let process: Gio.Subprocess;
-        try {
-            const launcher = new Gio.SubprocessLauncher({
-                flags: Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
-            });
-            launcher.set_cwd(project.appRoot);
-            process = launcher.spawnv([executable, ...args, '--json-output']);
-        } catch (error) {
-            return Promise.reject(error);
-        }
-
-        return this.communicate(process, cancellable).then(([stdout, stderr]) => {
-            if (!process.get_successful()) {
-                throw this.commandError(
-                    stdout,
-                    stderr,
-                    process.get_exit_status(),
-                );
-            }
-
-            return stdout ?? '';
-        });
-    }
-
-    private static runGlobalCommand(
-        executable: string | null,
-        args: string[],
-        cancellable: Gio.Cancellable,
-    ): Promise<void> {
-        if (executable === null) {
-            return Promise.reject(new Error(_('ddev was not found in the GNOME Shell PATH')));
-        }
-
-        let process: Gio.Subprocess;
-        try {
-            process = Gio.Subprocess.new(
-                [executable, ...args, '--json-output'],
-                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
-            );
-        } catch (error) {
-            return Promise.reject(error);
-        }
-
-        return this.communicate(process, cancellable).then(([stdout, stderr]) => {
-            if (!process.get_successful()) {
-                throw this.commandError(
-                    stdout,
-                    stderr,
-                    process.get_exit_status(),
-                );
-            }
-        });
-    }
-
-    private static communicate(
-        process: Gio.Subprocess,
-        cancellable: Gio.Cancellable,
-    ): Promise<[string | null, string | null]> {
-        return SubprocessUtils.communicateUtf8(
-            process,
+        return this._runner.run([...args, '--json-output'], {
             cancellable,
-            this.COMMAND_TIMEOUT_SECONDS,
-            _('DDEV command timed out'),
-        );
+            cwd: project.appRoot,
+        });
     }
 
-    private static parseProjects(stdout: string): DdevProject[] {
+    private runGlobalCommand(
+        args: string[],
+        cancellable?: Gio.Cancellable,
+    ): Promise<void> {
+        return this._runner.run([...args, '--json-output'], {cancellable})
+            .then(() => undefined);
+    }
+
+    private parseProjects(stdout: string): DdevProject[] {
         const response: unknown = JSON.parse(stdout);
 
         if (!this.isJsonObject(response))
@@ -317,7 +170,7 @@ export class DdevService {
             .sort((left, right) => left.name.localeCompare(right.name));
     }
 
-    private static parseProjectDetails(stdout: string): DdevProjectDetails {
+    private parseProjectDetails(stdout: string): DdevProjectDetails {
         const response: unknown = JSON.parse(stdout);
 
         if (!this.isJsonObject(response) || !this.isJsonObject(response.raw)) {
@@ -360,42 +213,19 @@ export class DdevService {
         };
     }
 
-    private static commandError(
-        stdout: string | null,
-        stderr: string | null,
-        exitStatus: number,
-    ): Error {
-        const stderrMessage = stderr?.trim();
-        if (stderrMessage)
-            return new Error(stderrMessage);
-
-        try {
-            const response: unknown = JSON.parse(stdout ?? '');
-            if (this.isJsonObject(response) && typeof response.msg === 'string')
-                return new Error(response.msg);
-        } catch {
-            // Fall back to the process exit status when stdout is not DDEV JSON.
-        }
-
-        return new Error(formatMessage(
-            _('ddev exited with status {status}'),
-            {status: exitStatus},
-        ));
-    }
-
-    private static isJsonObject(value: unknown): value is JsonObject {
+    private isJsonObject(value: unknown): value is JsonObject {
         return typeof value === 'object'
             && value !== null
             && !Array.isArray(value);
     }
 
-    private static httpUrl(value: unknown): string | null {
+    private httpUrl(value: unknown): string | null {
         return typeof value === 'string' && /^https?:\/\//.test(value)
             ? value
             : null;
     }
 
-    private static stringValue(value: unknown): string | null {
+    private stringValue(value: unknown): string | null {
         return typeof value === 'string' && value !== '' ? value : null;
     }
 }

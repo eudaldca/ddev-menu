@@ -20,10 +20,9 @@ export class SponsorshipService extends MessageService {
     }
 
     override async getMessage(
-        executable: string,
         cancellable: Gio.Cancellable,
     ): Promise<string> {
-        const message = await super.getMessage(executable, cancellable);
+        const message = await super.getMessage(cancellable);
         return message.replaceAll('/', '/\u2060');
     }
 }

@@ -6,6 +6,7 @@ src/indicator/DdevMenuHeaderPresentation.ts
 src/indicator/MotdNotificationPresentation.ts
 src/indicator/ProjectActionController.ts
 src/indicator/ProjectMenuItem.ts
+src/services/DdevCommandRunner.ts
 src/services/DesktopLauncher.ts
 src/services/DdevService.ts
 src/utils/DdevExecutable.ts
