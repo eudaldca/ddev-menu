@@ -1,4 +1,6 @@
 @use 'stylesheet' with (
+    $motd-background-color: #173d5c,
+    $motd-text-color: #d9efff,
     $text-color: #fff,
     $text-color-disabled: #a8a8a8,
 );

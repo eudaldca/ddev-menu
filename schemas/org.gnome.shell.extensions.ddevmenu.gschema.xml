@@ -11,6 +11,16 @@
       <summary>Show sponsorship button</summary>
       <description>Show the DDEV sponsorship link and appreciation message.</description>
     </key>
+    <key name="motd-mode" type="s">
+      <default>'banner'</default>
+      <summary>MOTD</summary>
+      <description>Choose how the message of the day is displayed.</description>
+    </key>
+    <key name="motd-last-shown" type="x">
+      <default>0</default>
+      <summary>Last MOTD display time</summary>
+      <description>The Unix timestamp when the MOTD banner was last shown.</description>
+    </key>
     <key name="show-start-stop" type="b">
       <default>true</default>
       <summary>Show the start or stop action</summary>

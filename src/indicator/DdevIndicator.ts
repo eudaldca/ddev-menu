@@ -25,6 +25,7 @@ import {
     DdevMenuHeaderPresentation,
     type DdevMenuHeaderAction,
 } from './DdevMenuHeaderPresentation.js';
+import {MotdPresentation} from './MotdPresentation.js';
 import {ProjectActionController} from './ProjectActionController.js';
 import {
     ProjectMenuItem,
@@ -42,7 +43,10 @@ export class DdevIndicator extends PanelMenu.Button {
     private _settings!: Gio.Settings;
     private _settingsChangedId = 0;
     private _openPreferences: (() => void) | null = null;
+    private _onMotdDismissed: (() => void) | null = null;
+    private _onMotdRefreshRequested: (() => void) | null = null;
     private _headerPresentation: DdevMenuHeaderPresentation | undefined;
+    private _motdPresentation: MotdPresentation | undefined;
     private _submenuPresentation: ProjectSubmenuPresentation | undefined;
     private _globalActionRunning = false;
 
@@ -68,9 +72,16 @@ export class DdevIndicator extends PanelMenu.Button {
         this._showMessage(_('Open the menu to load DDEV projects'));
     }
 
-    initialize(settings: Gio.Settings, openPreferences: () => void): void {
+    initialize(
+        settings: Gio.Settings,
+        openPreferences: () => void,
+        onMotdDismissed: () => void,
+        onMotdRefreshRequested: () => void,
+    ): void {
         this._settings = settings;
         this._openPreferences = openPreferences;
+        this._onMotdDismissed = onMotdDismissed;
+        this._onMotdRefreshRequested = onMotdRefreshRequested;
         this._headerPresentation = new DdevMenuHeaderPresentation({
             onGlobalAction: action => void this._runGlobalAction(action),
             onOpenPreferences: () => {
@@ -82,6 +93,7 @@ export class DdevIndicator extends PanelMenu.Button {
                 this._openUri(_('Open DDEV sponsor page'), DDEV_SPONSOR_URL);
             },
         }, DEFAULT_APPRECIATION_MESSAGE, this._showAction('show-sponsorship'));
+        this._motdPresentation = new MotdPresentation();
         this._detailsStore = new ProjectDetailsStore(() => this._ddevExecutable());
         this._projectActions = new ProjectActionController(this._detailsStore, {
             getExecutable: () => this._ddevExecutable(),
@@ -100,6 +112,7 @@ export class DdevIndicator extends PanelMenu.Button {
 
         this._popupMenu.connect('open-state-changed', (_menu, isOpen) => {
             if (isOpen) {
+                this._onMotdRefreshRequested?.();
                 this._detailsStore?.beginMenuSession();
                 if (this._projects !== null) {
                     this._preloadProjectDetails(this._projects);
@@ -118,6 +131,14 @@ export class DdevIndicator extends PanelMenu.Button {
 
     setSponsorshipVisible(visible: boolean): void {
         this._headerPresentation?.setSponsorshipVisible(visible);
+    }
+
+    setMotdMessage(message: string): void {
+        this._motdPresentation?.setMessage(message);
+    }
+
+    isMenuOpen(): boolean {
+        return this._popupMenu.isOpen;
     }
 
     async refresh(): Promise<void> {
@@ -167,11 +188,14 @@ export class DdevIndicator extends PanelMenu.Button {
             this._settingsChangedId = 0;
         }
         this._openPreferences = null;
+        this._onMotdDismissed = null;
+        this._onMotdRefreshRequested = null;
         this._projectActions?.destroy();
         this._projectActions = undefined;
         this._detailsStore?.clear();
         this._detailsStore = undefined;
         this._headerPresentation = undefined;
+        this._motdPresentation = undefined;
         this._submenuPresentation?.destroy();
         this._submenuPresentation = undefined;
         super.destroy();
@@ -212,6 +236,9 @@ export class DdevIndicator extends PanelMenu.Button {
         const header = this._headerPresentation?.create(!this._globalActionRunning);
         if (header !== undefined)
             this._popupMenu.addMenuItem(header);
+        const motd = this._motdPresentation?.create();
+        if (motd !== undefined)
+            this._popupMenu.addMenuItem(motd);
         this._popupMenu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     }
 
@@ -334,6 +361,7 @@ export class DdevIndicator extends PanelMenu.Button {
             cachedDetails ?? null,
             visibility,
             {
+                onAction: () => this._onMotdDismissed?.(),
                 onLifecycleAction: (action, projectView) => {
                     void this._projectActions?.runLifecycleAction(
                         project,

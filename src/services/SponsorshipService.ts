@@ -9,8 +9,15 @@ export const DDEV_SPONSOR_URL = 'https://ddev.com/sponsor';
 export class SponsorshipService extends MessageService {
     protected readonly cacheFileName = '.sponsorship-data';
     protected readonly fallbackMessage = DEFAULT_APPRECIATION_MESSAGE;
-    protected readonly messageKey = 'appreciation_message';
     protected readonly remoteDataType = 'sponsorship-data';
+
+    protected extractMessage(data: Record<string, unknown>): string {
+        const message = data.appreciation_message;
+        if (typeof message !== 'string')
+            throw new Error('DDEV sponsorship data has no appreciation_message');
+
+        return message;
+    }
 
     override async getMessage(
         executable: string,

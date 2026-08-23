@@ -1,5 +1,7 @@
 $text-color: #3d3d3d !default;
 $text-color-disabled: #949494 !default;
+$motd-background-color: #d9efff !default;
+$motd-text-color: #174a6b !default;
 $positive-color: #26a269;
 $destructive-color: #c01c28;
 
@@ -19,6 +21,15 @@ $destructive-color: #c01c28;
 
 .ddev-menu-tooltip {
     max-width: 32em;
+}
+
+.ddev-menu-motd {
+    background-color: $motd-background-color;
+    border-radius: 0.55em;
+    color: $motd-text-color;
+    margin: 0.35em 0.5em;
+    max-width: 32em;
+    padding: 0.65em 0.75em;
 }
 
 .ddev-menu-message {

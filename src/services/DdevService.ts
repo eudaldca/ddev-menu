@@ -1,4 +1,5 @@
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import type {
@@ -11,6 +12,61 @@ import {formatMessage} from '../utils/FormatMessage.js';
 
 export class DdevService {
     private constructor() {}
+
+    static globalConfigDirectory(
+        executable: string | null,
+        cancellable: Gio.Cancellable,
+    ): Promise<string> {
+        if (executable === null) {
+            return Promise.reject(new Error(
+                _('ddev was not found in the GNOME Shell PATH'),
+            ));
+        }
+
+        let process: Gio.Subprocess;
+        try {
+            process = Gio.Subprocess.new(
+                [executable, 'version'],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
+            );
+        } catch (error) {
+            return Promise.reject(error);
+        }
+
+        return new Promise((resolve, reject) => {
+            const cancellationId = cancellable.connect(() => process.force_exit());
+            process.communicate_utf8_async(null, cancellable, (_source, result) => {
+                cancellable.disconnect(cancellationId);
+                try {
+                    const [, stdout, stderr] = process.communicate_utf8_finish(result);
+                    if (!process.get_successful()) {
+                        reject(this.commandError(
+                            stdout,
+                            stderr,
+                            process.get_exit_status(),
+                        ));
+                        return;
+                    }
+
+                    const match = /^[ \t]*global-ddev-dir[ \t]+(.+?)[ \t]*$/m
+                        .exec(stdout ?? '');
+                    const configDirectory = match?.[1].trim();
+                    if (configDirectory === undefined
+                        || configDirectory === ''
+                        || !GLib.path_is_absolute(configDirectory)) {
+                        reject(new Error(
+                            'DDEV version did not return a valid global-ddev-dir',
+                        ));
+                        return;
+                    }
+
+                    resolve(configDirectory);
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        });
+    }
 
     static list(executable: string | null): Promise<DdevProject[]> {
         if (executable === null) {

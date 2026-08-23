@@ -4,20 +4,28 @@ import GLib from 'gi://GLib';
 export abstract class MessageService {
     protected abstract readonly cacheFileName: string;
     protected abstract readonly fallbackMessage: string;
-    protected abstract readonly messageKey: string;
     protected abstract readonly remoteDataType: string;
+
+    constructor(protected readonly configDirectory: string) {}
+
+    protected abstract extractMessage(
+        data: Record<string, unknown>,
+        cancellable: Gio.Cancellable,
+    ): Promise<string> | string;
+
+    protected cachePath(): string {
+        return GLib.build_filenamev([
+            this.configDirectory,
+            this.cacheFileName,
+        ]);
+    }
 
     async getMessage(
         executable: string,
         cancellable: Gio.Cancellable,
     ): Promise<string> {
-        const cachePath = GLib.build_filenamev([
-            GLib.get_home_dir(),
-            '.ddev',
-            this.cacheFileName,
-        ]);
-
         try {
+            const cachePath = this.cachePath();
             return await this._loadMessage(
                 executable,
                 ['utility', 'gob-decode', cachePath],
@@ -44,7 +52,7 @@ export abstract class MessageService {
         args: string[],
         cancellable: Gio.Cancellable,
     ): Promise<string> {
-        const stdout = await this._run(executable, args, cancellable);
+        const stdout = await this.runCommand(executable, args, cancellable);
         const json = stdout.trim();
         if (json === '')
             throw new Error('DDEV returned no message data');
@@ -53,14 +61,17 @@ export abstract class MessageService {
         if (typeof data !== 'object' || data === null || Array.isArray(data))
             throw new Error('DDEV returned invalid message data');
 
-        const message = (data as Record<string, unknown>)[this.messageKey];
-        if (typeof message !== 'string' || message.trim() === '')
-            throw new Error(`DDEV message data has no ${this.messageKey}`);
+        const message = await this.extractMessage(
+            data as Record<string, unknown>,
+            cancellable,
+        );
+        if (message.trim() === '')
+            throw new Error('DDEV message data contains an empty message');
 
         return message.trim();
     }
 
-    private _run(
+    protected runCommand(
         executable: string,
         args: string[],
         cancellable: Gio.Cancellable,

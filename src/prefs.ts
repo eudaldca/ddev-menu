@@ -1,5 +1,6 @@
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
+import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences, gettext as _}
     from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -44,6 +45,24 @@ export default class DdevMenuPreferences extends ExtensionPreferences {
             Gio.SettingsBindFlags.DEFAULT,
         );
         headerGroup.add(sponsorshipRow);
+
+        const motdModes = ['banner', 'off'] as const;
+        const configuredMotdMode = settings.get_string('motd-mode');
+        const configuredMotdModeIndex = motdModes.indexOf(
+            configuredMotdMode as typeof motdModes[number],
+        );
+        const motdRow = new Adw.ComboRow({
+            model: Gtk.StringList.new([_('Banner'), _('Off')]),
+            selected: configuredMotdModeIndex === -1 ? 0 : configuredMotdModeIndex,
+            subtitle: _('Choose how the message of the day is displayed.'),
+            title: _('MOTD'),
+        });
+        motdRow.connect('notify::selected', () => {
+            const mode = motdModes[motdRow.selected];
+            if (mode !== undefined)
+                settings.set_string('motd-mode', mode);
+        });
+        headerGroup.add(motdRow);
 
         const actionsGroup = new Adw.PreferencesGroup({
             title: _('Project submenu'),

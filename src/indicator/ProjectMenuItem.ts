@@ -33,6 +33,7 @@ type ProjectInfoLabels = {
 };
 
 type ProjectMenuItemCallbacks = {
+    onAction: () => void;
     onLifecycleAction: (action: DdevAction, view: ProjectMenuItem) => void;
     onOpenFiles: () => void;
     onOpenStateChanged: (isOpen: boolean, view: ProjectMenuItem) => void;
@@ -183,6 +184,10 @@ export class ProjectMenuItem {
         lifecycleBusy: boolean,
     ) {
         this.actor = new PopupMenu.PopupSubMenuMenuItem(project.name, true);
+        const onAction = (callback: () => void): (() => void) => () => {
+            callbacks.onAction();
+            callback();
+        };
 
         if (this.actor.icon !== undefined)
             this.actor.icon.add_style_class_name('ddev-project-state');
@@ -202,14 +207,14 @@ export class ProjectMenuItem {
         this._xdebugItem = this._createImageItem(
             _('Loading Xdebug…'),
             'applications-development-symbolic',
-            () => callbacks.onToggleXdebug(this),
+            onAction(() => callbacks.onToggleXdebug(this)),
             false,
         );
         this._xdebugItem.setSensitive(false);
         this._xhguiItem = this._createImageItem(
             _('Open XHGui'),
             'utilities-system-monitor-symbolic',
-            callbacks.onOpenXhgui,
+            onAction(callbacks.onOpenXhgui),
         );
         this._xhguiItem.visible = false;
         this._xhguiItem.setSensitive(false);
@@ -217,16 +222,16 @@ export class ProjectMenuItem {
         this._stateItem = this._createImageItem(
             _('Start'),
             'media-playback-start-symbolic',
-            () => callbacks.onLifecycleAction(
+            onAction(() => callbacks.onLifecycleAction(
                     project.status === 'running' ? 'stop' : 'start',
                     this,
-                ),
+                )),
             false,
         );
         this._restartItem = this._createImageItem(
             _('Restart'),
             'view-refresh-symbolic',
-            () => callbacks.onLifecycleAction('restart', this),
+            onAction(() => callbacks.onLifecycleAction('restart', this)),
             false,
         );
         this.setLifecycle(project, lifecycleBusy);
@@ -253,7 +258,10 @@ export class ProjectMenuItem {
                 _('Open site'),
                 'web-browser-symbolic',
                 project.primaryUrl,
-                callbacks.onOpenUri,
+                (label, uri) => {
+                    callbacks.onAction();
+                    callbacks.onOpenUri(label, uri);
+                },
             ));
         }
         if (visibility.openMailpit) {
@@ -261,7 +269,10 @@ export class ProjectMenuItem {
                 _('Open Mailpit'),
                 'mail-unread-symbolic',
                 project.mailpitUrl,
-                callbacks.onOpenUri,
+                (label, uri) => {
+                    callbacks.onAction();
+                    callbacks.onOpenUri(label, uri);
+                },
             ));
         }
         if (visibility.openXhgui)
@@ -276,7 +287,7 @@ export class ProjectMenuItem {
                 _('Open in Terminal'),
                 'utilities-terminal-symbolic',
                 project,
-                callbacks.onOpenTerminal,
+                onAction(callbacks.onOpenTerminal),
             ));
         }
         if (visibility.openFiles) {
@@ -284,7 +295,7 @@ export class ProjectMenuItem {
                 _('Open in Files'),
                 'folder-open-symbolic',
                 project,
-                callbacks.onOpenFiles,
+                onAction(callbacks.onOpenFiles),
             ));
         }
         const rootRow = this._addActionRow(rootItems);
