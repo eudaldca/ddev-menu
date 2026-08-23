@@ -117,7 +117,7 @@ export class DdevIndicator extends PanelMenu.Button {
                 this._onMotdRefreshRequested?.();
                 this._detailsStore?.beginMenuSession();
                 if (this._projects !== null) {
-                    this._preloadProjectDetails(this._projects);
+                    void this._preloadProjectDetails(this._projects);
                     this._showProjects(this._projects);
                 }
 
@@ -181,7 +181,7 @@ export class DdevIndicator extends PanelMenu.Button {
 
         this._projects = projects;
         if (this._popupMenu.isOpen)
-            this._preloadProjectDetails(projects);
+            void this._preloadProjectDetails(projects);
         this._showProjects(projects);
     }
 
@@ -435,8 +435,8 @@ export class DdevIndicator extends PanelMenu.Button {
         return view.actor;
     }
 
-    private _preloadProjectDetails(projects: DdevProject[]): void {
-        this._detailsStore?.preload(projects, {
+    private async _preloadProjectDetails(projects: DdevProject[]): Promise<void> {
+        await this._detailsStore?.preload(projects, {
             onError: (project, error) => {
                 console.warn(formatMessage(
                     _('Unable to preload details for {project}: {error}'),

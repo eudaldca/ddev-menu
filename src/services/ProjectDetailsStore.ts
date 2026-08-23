@@ -9,7 +9,14 @@ type PreloadOptions = {
 };
 
 export class ProjectDetailsStore {
+    private static readonly MAX_CONCURRENT_OPERATIONS = 4;
+    private static readonly PRELOAD_WORKERS = 2;
+
+    private _activeOperationCount = 0;
     private _details = new Map<string, DdevProjectDetails>();
+    private _loadedThisSession = new Set<string>();
+    private _operationWaiters: Array<() => void> = [];
+    private _preloadGeneration = 0;
     private _requests = new Map<string, Promise<DdevProjectDetails>>();
     private _requestedThisSession = new Set<string>();
     private _versions = new Map<string, number>();
@@ -24,14 +31,18 @@ export class ProjectDetailsStore {
     }
 
     beginMenuSession(): void {
+        this._preloadGeneration++;
+        this._loadedThisSession.clear();
         this._requestedThisSession.clear();
     }
 
     clear(): void {
+        this._preloadGeneration++;
         for (const key of this._requests.keys())
             this._versions.set(key, (this._versions.get(key) ?? 0) + 1);
 
         this._details.clear();
+        this._loadedThisSession.clear();
         this._requests.clear();
         this._requestedThisSession.clear();
     }
@@ -66,19 +77,49 @@ export class ProjectDetailsStore {
         return this.getVersion(project) === version;
     }
 
-    preload(projects: DdevProject[], options: PreloadOptions): void {
-        for (const project of projects) {
+    async preload(
+        projects: DdevProject[],
+        options: PreloadOptions,
+    ): Promise<void> {
+        const candidates = projects.filter(project => {
             const key = ProjectDetailsStore.key(project);
             if (this._requestedThisSession.has(key) || options.skip(project))
-                continue;
+                return false;
 
             this._requestedThisSession.add(key);
-            const version = this.getVersion(project);
-            void this.request(project).catch(error => {
-                if (!options.skip(project) && this.isVersionCurrent(project, version))
-                    options.onError(project, error);
-            });
-        }
+            return true;
+        });
+        const preloadGeneration = this._preloadGeneration;
+        let nextCandidate = 0;
+        const preloadNext = async (): Promise<void> => {
+            while (preloadGeneration === this._preloadGeneration
+                && !this._cancellable.is_cancelled()
+                && nextCandidate < candidates.length) {
+                const project = candidates[nextCandidate++];
+                const key = ProjectDetailsStore.key(project);
+                if (this._loadedThisSession.has(key) || options.skip(project))
+                    continue;
+
+                const version = this.getVersion(project);
+                try {
+                    await this.request(project);
+                } catch (error) {
+                    if (preloadGeneration === this._preloadGeneration
+                        && !options.skip(project)
+                        && this.isVersionCurrent(project, version))
+                        options.onError(project, error);
+                }
+            }
+        };
+        const workerCount = Math.min(
+            ProjectDetailsStore.PRELOAD_WORKERS,
+            candidates.length,
+        );
+
+        await Promise.all(Array.from(
+            {length: workerCount},
+            () => preloadNext(),
+        ));
     }
 
     request(project: DdevProject): Promise<DdevProjectDetails> {
@@ -88,13 +129,25 @@ export class ProjectDetailsStore {
             return existingRequest;
 
         const version = this.getVersion(project);
-        const executable = this._getExecutable();
         const xdebugStatus = project.status === 'running'
-            ? DdevService.xdebugStatus(executable, project, this._cancellable)
-                .catch(() => null)
+            ? this._runOperation(async () => {
+                this._throwIfRequestIsStale(project, version);
+                return DdevService.xdebugStatus(
+                    this._getExecutable(),
+                    project,
+                    this._cancellable,
+                );
+            }).catch(() => null)
             : Promise.resolve(null);
         const request = Promise.all([
-            DdevService.describe(executable, project, this._cancellable),
+            this._runOperation(async () => {
+                this._throwIfRequestIsStale(project, version);
+                return DdevService.describe(
+                    this._getExecutable(),
+                    project,
+                    this._cancellable,
+                );
+            }),
             xdebugStatus,
         ]).then(([details, liveXdebugStatus]) => {
             if (liveXdebugStatus !== null) {
@@ -103,8 +156,10 @@ export class ProjectDetailsStore {
                     xdebugEnabled: liveXdebugStatus,
                 };
             }
-            if ((this._versions.get(key) ?? 0) === version)
+            if ((this._versions.get(key) ?? 0) === version) {
                 this._details.set(key, details);
+                this._loadedThisSession.add(key);
+            }
             return details;
         });
         this._requests.set(key, request);
@@ -125,5 +180,43 @@ export class ProjectDetailsStore {
     ): void {
         if (this._requests.get(key) === request)
             this._requests.delete(key);
+    }
+
+    private _acquireOperationSlot(): Promise<void> {
+        if (this._activeOperationCount
+            < ProjectDetailsStore.MAX_CONCURRENT_OPERATIONS) {
+            this._activeOperationCount++;
+            return Promise.resolve();
+        }
+
+        return new Promise(resolve => {
+            this._operationWaiters.push(() => {
+                this._activeOperationCount++;
+                resolve();
+            });
+        });
+    }
+
+    private _releaseOperationSlot(): void {
+        this._activeOperationCount--;
+        this._operationWaiters.shift()?.();
+    }
+
+    private async _runOperation<T>(operation: () => Promise<T>): Promise<T> {
+        await this._acquireOperationSlot();
+        try {
+            return await operation();
+        } finally {
+            this._releaseOperationSlot();
+        }
+    }
+
+    private _throwIfRequestIsStale(
+        project: DdevProject,
+        version: number,
+    ): void {
+        if (this._cancellable.is_cancelled()
+            || !this.isVersionCurrent(project, version))
+            throw new Error('Project details request is no longer current');
     }
 }
