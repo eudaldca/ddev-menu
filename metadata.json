@@ -1,5 +1,6 @@
 {
   "name": "DDEV menu",
+  "url": "https://github.com/eudaldca/ddev-menu",
   "description": "Menu to manage local DDEV projects. Retrieves DDEV tip and sponsorship data over the network when local cache data is unavailable.",
   "gettext-domain": "ddev-menu",
   "uuid": "ddevmenu@eudald.me",
