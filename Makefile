@@ -13,7 +13,7 @@ SCHEMA_SOURCE=schemas/org.gnome.shell.extensions.ddevmenu.gschema.xml
 
 .PHONY: all pack install clean pot $(NAME).zip
 
-all: dist/extension.js dist/prefs.js dist/schemas/gschemas.compiled $(MO_FILES)
+all: dist/extension.js dist/prefs.js dist/schemas/$(notdir $(SCHEMA_SOURCE)) $(MO_FILES)
 
 dev: install
 	EXT='$(UUID)'; SYSTEM="$$(gnome-extensions list --system --enabled)"; ENABLED="[$$(printf '%s\n%s\n' "$$SYSTEM" "$$EXT" | awk 'NF&&!seen[$$0]++ {printf "%s'\''%s'\''", sep, $$0; sep=", "}')]" ; SHELL_MAJOR="$$(gnome-shell --version | awk '{print int($$NF)}')"; SHELL_MODE=--nested; if [ "$$SHELL_MAJOR" -ge 49 ]; then SHELL_MODE=--devkit; fi; TMP="$$(mktemp -d)"; dbus-run-session -- env XDG_CONFIG_HOME="$$TMP" GSETTINGS_BACKEND=keyfile ENABLED="$$ENABLED" SHELL_MODE="$$SHELL_MODE" bash -c 'gsettings set org.gnome.shell disable-user-extensions false; gsettings set org.gnome.shell enabled-extensions "$$ENABLED"; exec gnome-shell "$$SHELL_MODE" --wayland'; rm -rf "$$TMP"
@@ -24,10 +24,10 @@ node_modules/.package-lock.json: package.json
 dist/extension.js dist/prefs.js $(STYLESHEET_OUTPUTS): node_modules/.package-lock.json $(TS_SOURCES) $(STYLESHEET_SOURCES)
 	npm run build
 
-dist/schemas/gschemas.compiled: $(SCHEMA_SOURCE) Makefile
+dist/schemas/$(notdir $(SCHEMA_SOURCE)): $(SCHEMA_SOURCE) Makefile
 	@mkdir -p dist/schemas
+	glib-compile-schemas --strict --dry-run schemas
 	cp $< dist/schemas/
-	glib-compile-schemas --strict dist/schemas
 
 dist/locale/%/LC_MESSAGES/$(NAME).mo: po/%.po
 	@mkdir -p $(@D)
@@ -57,7 +57,7 @@ $(NAME).zip: node_modules/.package-lock.json $(TS_SOURCES) $(STYLESHEET_SOURCES)
 	cp $(TRADEMARKS_SOURCE) "$$STAGE_DIR/"; \
 	cp $(ICON_SOURCES) "$$STAGE_DIR/icons/"; \
 	cp $(SCHEMA_SOURCE) "$$STAGE_DIR/schemas/"; \
-	glib-compile-schemas --strict "$$STAGE_DIR/schemas"; \
+	glib-compile-schemas --strict --dry-run "$$STAGE_DIR/schemas"; \
 	for PO_FILE in $(PO_FILES); do \
 		LOCALE_NAME="$${PO_FILE#po/}"; \
 		LOCALE_NAME="$${LOCALE_NAME%.po}"; \

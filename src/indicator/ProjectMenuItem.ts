@@ -72,15 +72,15 @@ const PROJECT_STATE_PRESENTATION: Record<
 };
 
 class ProjectActionButton {
-    readonly actor: St.Bin;
-    readonly label: St.Label;
-
-    private readonly _button: St.Button;
+    private _actor: St.Bin | null;
+    private _button: St.Button | null;
+    private _clickedId = 0;
     private _color: ProjectActionColor | null = null;
-    private readonly _icon: St.Icon;
+    private _icon: St.Icon | null;
+    private _label: St.Label | null;
 
     constructor(label: string, iconName: string, callback: () => void) {
-        this.actor = new St.Bin({
+        this._actor = new St.Bin({
             accessible_role: Atk.Role.REDUNDANT_OBJECT,
             reactive: true,
             track_hover: true,
@@ -106,16 +106,30 @@ class ProjectActionButton {
             style_class: 'ddev-project-action-icon',
             x_align: Clutter.ActorAlign.CENTER,
         });
-        this.label = new St.Label({
+        this._label = new St.Label({
             style_class: 'ddev-project-action-label',
             text: label,
             x_align: Clutter.ActorAlign.CENTER,
         });
         content.add_child(this._icon);
-        content.add_child(this.label);
+        content.add_child(this._label);
         this._button.set_child(content);
-        this._button.connect('clicked', callback);
-        this.actor.set_child(this._button);
+        this._clickedId = this._button.connect('clicked', callback);
+        this._actor.set_child(this._button);
+    }
+
+    get actor(): St.Bin {
+        if (this._actor === null)
+            throw new Error('Project action button has been destroyed');
+
+        return this._actor;
+    }
+
+    get label(): St.Label {
+        if (this._label === null)
+            throw new Error('Project action button has been destroyed');
+
+        return this._label;
     }
 
     get visible(): boolean {
@@ -127,11 +141,14 @@ class ProjectActionButton {
     }
 
     setIcon(iconName: string): void {
-        this._icon.icon_name = iconName;
+        if (this._icon !== null)
+            this._icon.icon_name = iconName;
     }
 
     setColor(color: ProjectActionColor | null): void {
-        const widgets = [this._button, this._icon, this.label];
+        const widgets = [this._button, this._icon, this._label].filter(
+            widget => widget !== null,
+        );
         if (this._color !== null) {
             for (const widget of widgets)
                 widget.remove_style_class_name(`ddev-project-action-${this._color}`);
@@ -145,37 +162,63 @@ class ProjectActionButton {
     }
 
     setLabel(label: string): void {
-        this.label.text = label;
-        this._button.accessible_name = label;
+        if (this._label !== null)
+            this._label.text = label;
+        if (this._button !== null)
+            this._button.accessible_name = label;
     }
 
     setSensitive(sensitive: boolean): void {
-        if (!sensitive && this._button.has_key_focus())
-            this._button.get_stage()?.set_key_focus(null);
+        const button = this._button;
+        const actor = this._actor;
+        if (button === null || actor === null)
+            return;
 
-        this._button.reactive = sensitive;
-        this._button.can_focus = sensitive;
-        this._button.opacity = sensitive ? 255 : 128;
+        if (!sensitive && button.has_key_focus())
+            button.get_stage()?.set_key_focus(null);
+
+        button.reactive = sensitive;
+        button.can_focus = sensitive;
+        button.opacity = sensitive ? 255 : 128;
         if (sensitive) {
-            this._button.remove_style_pseudo_class('insensitive');
-            this._button.set_hover(this.actor.hover);
+            button.remove_style_pseudo_class('insensitive');
+            button.set_hover(actor.hover);
         } else {
-            this._button.set_hover(false);
-            this._button.add_style_pseudo_class('insensitive');
+            button.set_hover(false);
+            button.add_style_pseudo_class('insensitive');
         }
+    }
+
+    destroy(): void {
+        if (this._button !== null && this._clickedId !== 0) {
+            this._button.disconnect(this._clickedId);
+            this._clickedId = 0;
+        }
+
+        this._label?.destroy();
+        this._icon?.destroy();
+        this._button?.destroy();
+        this._actor?.destroy();
+        this._actor = null;
+        this._button = null;
+        this._icon = null;
+        this._label = null;
     }
 }
 
 export class ProjectMenuItem {
-    readonly actor: PopupMenu.PopupSubMenuMenuItem;
+    private _actor: PopupMenu.PopupSubMenuMenuItem | null;
 
+    private readonly _actionButtons: ProjectActionButton[] = [];
     private readonly _actionRows: PopupMenu.PopupBaseMenuItem[] = [];
+    private readonly _visibilitySignalIds: Array<[St.Bin, number]> = [];
     private readonly _infoLabels: ProjectInfoLabels;
     private readonly _restartItem: ProjectActionButton;
     private readonly _stateItem: ProjectActionButton;
     private readonly _statusLabel: St.Label;
     private readonly _xdebugItem: ProjectActionButton;
     private readonly _xhguiItem: ProjectActionButton;
+    private _openStateChangedId = 0;
 
     constructor(
         project: DdevProject,
@@ -185,7 +228,7 @@ export class ProjectMenuItem {
         lifecycleBusy: boolean,
         lifecycleAction: DdevAction | null,
     ) {
-        this.actor = new PopupMenu.PopupSubMenuMenuItem(project.name, true);
+        this._actor = new PopupMenu.PopupSubMenuMenuItem(project.name, true);
         const onAction = (callback: () => void): (() => void) => () => {
             callbacks.onAction();
             callback();
@@ -238,7 +281,7 @@ export class ProjectMenuItem {
         );
         this.setLifecycle(project, lifecycleBusy, lifecycleAction);
 
-        this.actor.menu.connect('open-state-changed', (_menu, isOpen) => {
+        this._openStateChangedId = this.actor.menu.connect('open-state-changed', (_menu, isOpen) => {
             callbacks.onOpenStateChanged(isOpen, this);
         });
 
@@ -299,6 +342,33 @@ export class ProjectMenuItem {
 
         if (details !== null)
             this.setDetails(project, details);
+    }
+
+    get actor(): PopupMenu.PopupSubMenuMenuItem {
+        if (this._actor === null)
+            throw new Error('Project menu item has been destroyed');
+
+        return this._actor;
+    }
+
+    destroy(): void {
+        const actor = this._actor;
+        if (actor === null)
+            return;
+
+        if (this._openStateChangedId !== 0) {
+            actor.menu.disconnect(this._openStateChangedId);
+            this._openStateChangedId = 0;
+        }
+        for (const [signalActor, signalId] of this._visibilitySignalIds)
+            signalActor.disconnect(signalId);
+        this._visibilitySignalIds.length = 0;
+        for (const button of this._actionButtons)
+            button.destroy();
+        this._actionButtons.length = 0;
+        this._actionRows.length = 0;
+        actor.destroy();
+        this._actor = null;
     }
 
     setDetails(project: DdevProject, details: DdevProjectDetails): void {
@@ -414,7 +484,9 @@ export class ProjectMenuItem {
         };
         for (const item of items) {
             row.add_child(item.actor);
-            item.actor.connect('notify::visible', syncVisibility);
+            const signalActor = item.actor;
+            const signalId = signalActor.connect('notify::visible', syncVisibility);
+            this._visibilitySignalIds.push([signalActor, signalId]);
         }
         rowItem.add_child(row);
         this.actor.menu.addMenuItem(rowItem);
@@ -535,11 +607,13 @@ export class ProjectMenuItem {
         callback: () => void,
         closeMenu = true,
     ): ProjectActionButton {
-        return new ProjectActionButton(label, iconName, () => {
+        const item = new ProjectActionButton(label, iconName, () => {
             callback();
             if (closeMenu)
                 this.actor.menu.itemActivated();
         });
+        this._actionButtons.push(item);
+        return item;
     }
 
     private _createLinkItem(

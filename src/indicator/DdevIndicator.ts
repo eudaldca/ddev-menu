@@ -4,7 +4,6 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {
-    Extension,
     gettext as _,
 } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
@@ -52,6 +51,9 @@ export class DdevIndicator extends PanelMenu.Button {
     private _submenuPresentation: ProjectSubmenuPresentation | undefined;
     private _globalActionRunning = false;
     private _icon: St.Icon | undefined;
+    private _extensionPath = '';
+    private _menuOpenStateChangedId = 0;
+    private readonly _projectItems: ProjectMenuItem[] = [];
 
     private get _popupMenu(): PopupMenu.PopupMenu {
         return this.menu as PopupMenu.PopupMenu;
@@ -59,18 +61,20 @@ export class DdevIndicator extends PanelMenu.Button {
 
     override _init(): void {
         super._init(0.0, _('DDEV projects'));
-        this._showMessage(_('Open the menu to load DDEV projects'));
     }
 
     initialize(
+        extensionPath: string,
         settings: Gio.Settings,
         ddev: DdevService,
         openPreferences: () => void,
         onProjectAction: () => void,
         onMotdRefreshRequested: () => void,
     ): void {
+        this._extensionPath = extensionPath;
         this._settings = settings;
         this._ddev = ddev;
+        this._showMessage(_('Open the menu to load DDEV projects'));
         this._icon = new St.Icon({
             gicon: this._iconForFile('ddev-mark.svg'),
             style_class: 'system-status-icon',
@@ -114,7 +118,7 @@ export class DdevIndicator extends PanelMenu.Button {
             (_settings, key) => this._onSettingChanged(key),
         );
 
-        this._popupMenu.connect('open-state-changed', (_menu, isOpen) => {
+        this._menuOpenStateChangedId = this._popupMenu.connect('open-state-changed', (_menu, isOpen) => {
             if (isOpen) {
                 this._onMotdRefreshRequested?.();
                 this._detailsStore?.beginMenuSession();
@@ -202,6 +206,12 @@ export class DdevIndicator extends PanelMenu.Button {
             this._settings.disconnect(this._settingsChangedId);
             this._settingsChangedId = 0;
         }
+        if (this._menuOpenStateChangedId !== 0) {
+            this._popupMenu.disconnect(this._menuOpenStateChangedId);
+            this._menuOpenStateChangedId = 0;
+        }
+        this._destroyProjectItems();
+        this._extensionPath = '';
         this._openPreferences = null;
         this._onProjectAction = null;
         this._onMotdRefreshRequested = null;
@@ -265,11 +275,11 @@ export class DdevIndicator extends PanelMenu.Button {
     }
 
     private _iconForFile(filename: string): Gio.Icon {
-        const extension = Extension.lookupByURL(import.meta.url);
-        if (extension === null)
-            return Gio.icon_new_for_string('network-server-symbolic');
-
-        return Gio.FileIcon.new(extension.dir.get_child('icons').get_child(filename));
+        return Gio.FileIcon.new(
+            Gio.File.new_for_path(this._extensionPath)
+                .get_child('icons')
+                .get_child(filename),
+        );
     }
 
     private _showAction(key: string): boolean {
@@ -279,6 +289,7 @@ export class DdevIndicator extends PanelMenu.Button {
     private _resetMenu(): void {
         this._menuGeneration++;
         this._submenuPresentation?.reset();
+        this._destroyProjectItems();
         this._popupMenu.removeAll();
 
         const header = this._headerPresentation?.create(!this._globalActionRunning);
@@ -456,8 +467,15 @@ export class DdevIndicator extends PanelMenu.Button {
             this._globalActionRunning || lifecycleAction !== null,
             lifecycleAction,
         );
+        this._projectItems.push(view);
 
         return view.actor;
+    }
+
+    private _destroyProjectItems(): void {
+        for (const item of this._projectItems)
+            item.destroy();
+        this._projectItems.length = 0;
     }
 
     private async _preloadProjectDetails(projects: DdevProject[]): Promise<void> {

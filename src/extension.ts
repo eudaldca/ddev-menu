@@ -32,6 +32,7 @@ export default class DdevMenuExtension extends Extension {
     private _sponsorship: SponsorshipController | undefined;
     private _startupErrorMessage: string | undefined;
     private _startupErrorSource: MessageTray.Source | undefined;
+    private _startupErrorSourceDestroyId = 0;
 
     enable(): void {
         const settings = this.getSettings();
@@ -44,6 +45,7 @@ export default class DdevMenuExtension extends Extension {
         this._ddev = ddev;
         this._indicator = indicator;
         indicator.initialize(
+            this.path,
             settings,
             ddev,
             () => this.openPreferences(),
@@ -186,9 +188,10 @@ export default class DdevMenuExtension extends Extension {
             title: _('DDEV menu'),
             iconName: 'dialog-error-symbolic',
         });
-        source.connect('destroy', () => {
+        this._startupErrorSourceDestroyId = source.connect('destroy', () => {
             if (this._startupErrorSource === source)
                 this._startupErrorSource = undefined;
+            this._startupErrorSourceDestroyId = 0;
         });
         Main.messageTray.add(source);
         this._startupErrorSource = source;
@@ -210,6 +213,10 @@ export default class DdevMenuExtension extends Extension {
             return;
 
         this._startupErrorSource = undefined;
+        if (this._startupErrorSourceDestroyId !== 0) {
+            source.disconnect(this._startupErrorSourceDestroyId);
+            this._startupErrorSourceDestroyId = 0;
+        }
         source.destroy(MessageTray.NotificationDestroyedReason.SOURCE_CLOSED);
     }
 }
