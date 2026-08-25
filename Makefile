@@ -18,8 +18,8 @@ all: dist/extension.js dist/prefs.js dist/schemas/$(notdir $(SCHEMA_SOURCE)) $(M
 dev: install
 	EXT='$(UUID)'; SYSTEM="$$(gnome-extensions list --system --enabled)"; ENABLED="[$$(printf '%s\n%s\n' "$$SYSTEM" "$$EXT" | awk 'NF&&!seen[$$0]++ {printf "%s'\''%s'\''", sep, $$0; sep=", "}')]" ; SHELL_MAJOR="$$(gnome-shell --version | awk '{print int($$NF)}')"; SHELL_MODE=--nested; if [ "$$SHELL_MAJOR" -ge 49 ]; then SHELL_MODE=--devkit; fi; TMP="$$(mktemp -d)"; dbus-run-session -- env XDG_CONFIG_HOME="$$TMP" GSETTINGS_BACKEND=keyfile ENABLED="$$ENABLED" SHELL_MODE="$$SHELL_MODE" bash -c 'gsettings set org.gnome.shell disable-user-extensions false; gsettings set org.gnome.shell enabled-extensions "$$ENABLED"; exec gnome-shell "$$SHELL_MODE" --wayland'; rm -rf "$$TMP"
 
-node_modules/.package-lock.json: package.json
-	npm install
+node_modules/.package-lock.json: package.json package-lock.json
+	npm ci
 
 dist/extension.js dist/prefs.js $(STYLESHEET_OUTPUTS): node_modules/.package-lock.json $(TS_SOURCES) $(STYLESHEET_SOURCES)
 	npm run build
