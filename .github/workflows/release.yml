@@ -48,6 +48,17 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Set version name from tag
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          docker run --rm \
+            --env TAG_NAME \
+            --volume "$PWD:/work" \
+            --workdir /work \
+            ddev-menu-ci:latest \
+            node -e 'const fs = require("node:fs"); const path = "metadata.json"; const metadata = JSON.parse(fs.readFileSync(path, "utf8")); metadata["version-name"] = process.env.TAG_NAME; fs.writeFileSync(path, `${JSON.stringify(metadata, null, 2)}\n`);'
+
       - name: Build package
         run: |
           docker run --rm \
