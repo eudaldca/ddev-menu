@@ -27,7 +27,7 @@ export default class DdevMenuExtension extends Extension {
     private _indicator: DdevIndicator | undefined;
     private _motd: MotdController | undefined;
     private _runner: DdevCommandRunner | undefined;
-    private _settings: Gio.Settings | undefined;
+    private _settings: Gio.Settings | null = null;
     private _settingsChangedId = 0;
     private _sponsorship: SponsorshipController | undefined;
     private _startupErrorMessage: string | undefined;
@@ -96,7 +96,7 @@ export default class DdevMenuExtension extends Extension {
         this._runner?.destroy();
         this._runner = undefined;
         this._ddev = undefined;
-        this._settings = undefined;
+        this._settings = null;
     }
 
     private _onSettingChanged(key: string): void {
@@ -114,7 +114,7 @@ export default class DdevMenuExtension extends Extension {
     private _loadDdevContext(): void {
         const settings = this._settings;
         const ddev = this._ddev;
-        if (settings === undefined || ddev === undefined)
+        if (settings === null || ddev === undefined)
             return;
 
         this._contextCancellable?.cancel();
