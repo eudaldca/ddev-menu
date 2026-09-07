@@ -13,6 +13,7 @@ export class MotdController {
     private _cancellable: Gio.Cancellable | undefined;
     private _intervalHours = 20;
     private _message = '';
+    private _service: MotdService | undefined;
     private _notificationRequested = false;
     private readonly _notificationPresentation =
         new MotdNotificationPresentation();
@@ -30,6 +31,7 @@ export class MotdController {
     destroy(): void {
         this._cancellable?.cancel();
         this._cancellable = undefined;
+        this._service = undefined;
         this._clearTimer();
         this._notificationPresentation.destroy();
         this._indicator.setMotdMessage('');
@@ -40,6 +42,7 @@ export class MotdController {
         this._cancellable = undefined;
         this._clearTimer();
         this._message = '';
+        this._service = undefined;
         this._notificationRequested = notificationRequested;
         this._presented = false;
         this._visible = false;
@@ -58,6 +61,7 @@ export class MotdController {
                 return;
 
             this._cancellable = undefined;
+            this._service = service;
             this._intervalHours = service.intervalHours;
             if (this._intervalHours < 0 || message === '')
                 return;
@@ -129,6 +133,7 @@ export class MotdController {
             this._message,
             mode === 'temporary-notification',
         );
+        this._service?.recordMessageShown();
         this._settings.set_int64('motd-last-shown', this._currentTimestamp());
         this._message = '';
         this._notificationRequested = false;
@@ -140,6 +145,7 @@ export class MotdController {
             return;
 
         this._settings.set_int64('motd-last-shown', this._currentTimestamp());
+        this._service?.recordMessageShown();
         this._presented = true;
     }
 

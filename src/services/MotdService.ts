@@ -11,9 +11,17 @@ export class MotdService extends MessageService {
     protected readonly remoteDataType = 'remote-config';
     private _globalTickerIntervalPromise: Promise<number | null> | undefined;
     private _intervalHours = MotdService.DEFAULT_INTERVAL_HOURS;
+    private _selectedMessageNumber: number | undefined;
 
     get intervalHours(): number {
         return this._intervalHours;
+    }
+
+    recordMessageShown(): void {
+        if (this._selectedMessageNumber === undefined)
+            return;
+
+        void this._updateLastTickerMessage(this._selectedMessageNumber);
     }
 
     protected async extractMessage(
@@ -33,26 +41,25 @@ export class MotdService extends MessageService {
         if (!Array.isArray(rawMessages))
             throw new Error('DDEV remote config has no ticker messages');
 
-        const messages = rawMessages.map(value => {
+        const messages = rawMessages.map((value, index) => {
             const message = this._objectValue(value)?.message;
             return typeof message === 'string' && message.trim() !== ''
-                ? message
+                ? {message, number: index + 1}
                 : null;
         });
         const validMessages = messages.filter(
-            (message): message is string => message !== null,
+            (message): message is {message: string; number: number} => message !== null,
         );
         if (validMessages.length === 0)
             throw new Error('DDEV remote config has no valid ticker messages');
 
         const lastMessage = await this._lastTickerMessage(cancellable);
-        const selectedMessage = lastMessage !== null
-            && lastMessage > 0
-            && lastMessage <= messages.length
-            ? messages[lastMessage - 1]
-            : null;
-        return selectedMessage
-            ?? validMessages[Math.floor(Math.random() * validMessages.length)];
+        const selectedMessage = lastMessage === null
+            ? validMessages[Math.floor(Math.random() * validMessages.length)]
+            : validMessages.find(message => message.number > lastMessage)
+                ?? validMessages[0];
+        this._selectedMessageNumber = selectedMessage.number;
+        return selectedMessage.message;
     }
 
     private _lastTickerMessage(
@@ -85,6 +92,48 @@ export class MotdService extends MessageService {
                 }
             });
         });
+    }
+
+    private async _updateLastTickerMessage(messageNumber: number): Promise<void> {
+        const statePath = GLib.build_filenamev([
+            this.configDirectory,
+            '.state.yaml',
+        ]);
+        const file = Gio.File.new_for_path(statePath);
+
+        let state = '';
+        try {
+            const [contents] = await file.load_contents_async(null);
+            state = new TextDecoder().decode(contents);
+        } catch {
+            // DDEV creates this file lazily, so it may not exist yet.
+        }
+
+        try {
+            const updatedState = this._withLastTickerMessage(state, messageNumber);
+            await file.replace_contents_async(
+                updatedState,
+                null,
+                false,
+                Gio.FileCreateFlags.REPLACE_DESTINATION,
+                null,
+            );
+        } catch {
+            // A failure to persist the ticker position must not disrupt the Shell.
+        }
+    }
+
+    private _withLastTickerMessage(state: string, messageNumber: number): string {
+        const line = /^([ \t]*last_ticker_message:[ \t]*)\d+[ \t]*$/m;
+        if (line.test(state))
+            return state.replace(line, `$1${messageNumber}`);
+
+        const remoteConfig = /^(remote_config:[ \t]*(?:\r?\n|$))/m;
+        if (remoteConfig.test(state))
+            return state.replace(remoteConfig, `$1    last_ticker_message: ${messageNumber}\n`);
+
+        const separator = state === '' || state.endsWith('\n') ? '' : '\n';
+        return `${state}${separator}remote_config:\n    last_ticker_message: ${messageNumber}\n`;
     }
 
     private _globalTickerInterval(
