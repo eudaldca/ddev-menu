@@ -45,6 +45,7 @@ export class DdevIndicator extends PanelMenu.Button {
     private _settingsChangedId = 0;
     private _openPreferences: (() => void) | null = null;
     private _onProjectAction: (() => void) | null = null;
+    private _onMotdMenuClosed: (() => void) | null = null;
     private _onMotdRefreshRequested: (() => void) | null = null;
     private _headerPresentation: DdevMenuHeaderPresentation | undefined;
     private _motdPresentation: MotdPresentation | undefined;
@@ -70,6 +71,7 @@ export class DdevIndicator extends PanelMenu.Button {
         openPreferences: () => void,
         onProjectAction: () => void,
         onMotdRefreshRequested: () => void,
+        onMotdMenuClosed: () => void,
     ): void {
         this._extensionPath = extensionPath;
         this._settings = settings;
@@ -84,6 +86,7 @@ export class DdevIndicator extends PanelMenu.Button {
         this._openPreferences = openPreferences;
         this._onProjectAction = onProjectAction;
         this._onMotdRefreshRequested = onMotdRefreshRequested;
+        this._onMotdMenuClosed = onMotdMenuClosed;
         this._headerPresentation = new DdevMenuHeaderPresentation({
             onGlobalAction: action => void this._runGlobalAction(action),
             onOpenPreferences: () => {
@@ -128,6 +131,8 @@ export class DdevIndicator extends PanelMenu.Button {
                 }
 
                 this._queueRefresh();
+            } else {
+                this._onMotdMenuClosed?.();
             }
         });
         this._queueRefresh();
@@ -214,6 +219,7 @@ export class DdevIndicator extends PanelMenu.Button {
         this._extensionPath = '';
         this._openPreferences = null;
         this._onProjectAction = null;
+        this._onMotdMenuClosed = null;
         this._onMotdRefreshRequested = null;
         this._projectActions?.destroy();
         this._projectActions = undefined;

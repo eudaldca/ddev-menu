@@ -51,6 +51,7 @@ export default class DdevMenuExtension extends Extension {
             () => this.openPreferences(),
             () => this._motd?.handleProjectAction(),
             () => this._motd?.tryShow(),
+            () => this._motd?.handleMenuClosed(),
         );
         Main.panel.addToStatusArea(this.uuid, indicator);
 

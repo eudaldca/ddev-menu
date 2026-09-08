@@ -14,6 +14,7 @@ export class MotdController {
     private _intervalHours = 20;
     private _message = '';
     private _service: MotdService | undefined;
+    private _dismissAfterMenuClose = false;
     private _notificationRequested = false;
     private readonly _notificationPresentation =
         new MotdNotificationPresentation();
@@ -43,6 +44,7 @@ export class MotdController {
         this._clearTimer();
         this._message = '';
         this._service = undefined;
+        this._dismissAfterMenuClose = false;
         this._notificationRequested = notificationRequested;
         this._presented = false;
         this._visible = false;
@@ -105,13 +107,22 @@ export class MotdController {
         if (!this._visible)
             return;
 
+        this._dismissAfterMenuClose = true;
+    }
+
+    handleMenuClosed(): void {
+        if (!this._dismissAfterMenuClose)
+            return;
+
+        this._dismissAfterMenuClose = false;
+        if (!this._visible || this._mode() !== 'banner')
+            return;
+
         this._visible = false;
         this._indicator.setMotdMessage('');
-        if (mode === 'banner') {
-            const elapsedSeconds = this._currentTimestamp()
-                - this._settings.get_int64('motd-last-shown');
-            this._scheduleSync(this._intervalHours * 3600 - elapsedSeconds);
-        }
+        const elapsedSeconds = this._currentTimestamp()
+            - this._settings.get_int64('motd-last-shown');
+        this._scheduleSync(this._intervalHours * 3600 - elapsedSeconds);
     }
 
     tryShow(): void {
