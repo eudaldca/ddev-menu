@@ -103,7 +103,7 @@ export class ProjectActionController {
                     : _('Unable to restart {project}: {error}');
             const message = formatMessage(template, {
                 project: project.name,
-                error: ErrorUtils.message(error),
+                error: ErrorUtils.lastLineMessage(error),
             });
             Main.notifyError(_('DDEV menu'), message);
             return;
