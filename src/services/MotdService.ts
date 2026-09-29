@@ -94,33 +94,48 @@ export class MotdService extends MessageService {
         });
     }
 
-    private async _updateLastTickerMessage(messageNumber: number): Promise<void> {
+    private _updateLastTickerMessage(messageNumber: number): Promise<void> {
         const statePath = GLib.build_filenamev([
             this.configDirectory,
             '.state.yaml',
         ]);
         const file = Gio.File.new_for_path(statePath);
 
-        let state = '';
-        try {
-            const [contents] = await file.load_contents_async(null);
-            state = new TextDecoder().decode(contents);
-        } catch {
-            // DDEV creates this file lazily, so it may not exist yet.
-        }
+        return new Promise(resolve => {
+            const writeState = (state: string): void => {
+                const contents = new TextEncoder().encode(
+                    this._withLastTickerMessage(state, messageNumber),
+                );
+                file.replace_contents_async(
+                    contents,
+                    null,
+                    false,
+                    Gio.FileCreateFlags.NONE,
+                    null,
+                    (_source, result) => {
+                        try {
+                            file.replace_contents_finish(result);
+                        } catch {
+                            // A failure to persist the ticker position must not disrupt the Shell.
+                        }
+                        resolve();
+                    },
+                );
+            };
 
-        try {
-            const updatedState = this._withLastTickerMessage(state, messageNumber);
-            await file.replace_contents_async(
-                updatedState,
-                null,
-                false,
-                Gio.FileCreateFlags.REPLACE_DESTINATION,
-                null,
-            );
-        } catch {
-            // A failure to persist the ticker position must not disrupt the Shell.
-        }
+            file.load_contents_async(null, (_source, result) => {
+                let state = '';
+                try {
+                    const [success, contents] = file.load_contents_finish(result);
+                    if (success)
+                        state = new TextDecoder().decode(contents);
+                } catch {
+                    // DDEV creates this file lazily, so it may not exist yet.
+                }
+
+                writeState(state);
+            });
+        });
     }
 
     private _withLastTickerMessage(state: string, messageNumber: number): string {
