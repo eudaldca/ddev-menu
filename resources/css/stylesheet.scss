@@ -32,6 +32,10 @@ $destructive-color: #c01c28;
     padding: 0.65em 0.75em;
 }
 
+.ddev-menu-motd .url-highlighter {
+    link-color: $motd-text-color;
+}
+
 .ddev-menu-message {
     color: $text-color;
     font-style: italic;
