@@ -108,6 +108,7 @@ export class DdevIndicator extends PanelMenu.Button {
             this._cancellable,
         );
         this._projectActions = new ProjectActionController(this._ddev, this._detailsStore, {
+            getActionDebounceMs: () => this._settings.get_uint('project-action-debounce-ms'),
             getMenuGeneration: () => this._menuGeneration,
             invalidateProjectListRequest: () => this._requestId++,
             onProjectsRefreshed: projects => {

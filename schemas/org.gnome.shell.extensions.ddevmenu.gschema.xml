@@ -36,6 +36,11 @@
       <summary>Last MOTD display time</summary>
       <description>The Unix timestamp when the MOTD was last presented.</description>
     </key>
+    <key name="project-action-debounce-ms" type="u">
+      <default>2000</default>
+      <summary>Project action debounce delay</summary>
+      <description>Wait this many milliseconds after the last start, stop, or restart selection before running one command for all selected projects. Each action is batched separately. Zero disables the delay.</description>
+    </key>
     <key name="show-start-stop" type="b">
       <default>true</default>
       <summary>Show the start or stop action</summary>

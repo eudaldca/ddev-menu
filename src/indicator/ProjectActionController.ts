@@ -16,9 +16,18 @@ import {formatMessage} from '../utils/FormatMessage.js';
 import {ProjectMenuItem} from './ProjectMenuItem.js';
 
 type ProjectActionControllerCallbacks = {
+    getActionDebounceMs: () => number;
     getMenuGeneration: () => number;
     invalidateProjectListRequest: () => void;
     onProjectsRefreshed: (projects: DdevProject[]) => void;
+};
+
+type PendingActionBatch = {
+    projects: DdevProject[];
+    promise: Promise<void>;
+    resolve: () => void;
+    reject: (error: unknown) => void;
+    timerId: number;
 };
 
 export class ProjectActionController {
@@ -27,6 +36,7 @@ export class ProjectActionController {
     private _idleWaiters = new Map<number, (proceed: boolean) => void>();
     private _lifecycleActions = new Map<string, DdevAction>();
     private _xdebugToggles = new Set<string>();
+    private readonly _pendingBatches = new Map<DdevAction, PendingActionBatch>();
 
     constructor(
         private readonly _ddev: DdevService,
@@ -37,6 +47,11 @@ export class ProjectActionController {
     destroy(): void {
         this._destroyed = true;
         this._cancellable.cancel();
+        for (const batch of this._pendingBatches.values()) {
+            GLib.Source.remove(batch.timerId);
+            batch.reject(new Error('Project action cancelled'));
+        }
+        this._pendingBatches.clear();
         for (const [sourceId, resolve] of this._idleWaiters) {
             GLib.Source.remove(sourceId);
             resolve(false);
@@ -80,11 +95,7 @@ export class ProjectActionController {
             view.setLifecycleBusy(project, action);
 
         try {
-            await this._ddev.runAction(
-                project,
-                action,
-                this._cancellable,
-            );
+            await this._queueAction(project, action);
         } catch (error) {
             this._lifecycleActions.delete(key);
             if (this._destroyed)
@@ -239,6 +250,35 @@ export class ProjectActionController {
         } finally {
             this._xdebugToggles.delete(key);
         }
+    }
+
+    private _queueAction(project: DdevProject, action: DdevAction): Promise<void> {
+        const delay = this._callbacks.getActionDebounceMs();
+        let batch = this._pendingBatches.get(action);
+        if (batch === undefined) {
+            let resolve!: () => void;
+            let reject!: (error: unknown) => void;
+            const promise = new Promise<void>((onResolve, onReject) => {
+                resolve = onResolve;
+                reject = onReject;
+            });
+            batch = {projects: [], promise, resolve, reject, timerId: 0};
+            this._pendingBatches.set(action, batch);
+        }
+
+        batch.projects.push(project);
+        if (batch.timerId !== 0)
+            GLib.Source.remove(batch.timerId);
+
+        const pending = batch;
+        batch.timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
+            pending.timerId = 0;
+            this._pendingBatches.delete(action);
+            void this._ddev.runActions(pending.projects, action, this._cancellable)
+                .then(pending.resolve, pending.reject);
+            return GLib.SOURCE_REMOVE;
+        });
+        return batch.promise;
     }
 
     private _isCurrentMenu(menuGeneration: number): boolean {

@@ -73,6 +73,17 @@ export class DdevService {
         await this.runProjectCommand(project, [action], cancellable);
     }
 
+    async runActions(
+        projects: DdevProject[],
+        action: DdevAction,
+        cancellable?: Gio.Cancellable,
+    ): Promise<void> {
+        if (projects.length === 0)
+            return;
+
+        await this.runGlobalCommand([action, ...projects.map(project => project.name)], cancellable);
+    }
+
     async setXdebug(
         project: DdevProject,
         enable: boolean,
